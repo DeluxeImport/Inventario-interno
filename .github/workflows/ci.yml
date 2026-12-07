@@ -19,9 +19,9 @@ jobs:
       run:
         working-directory: backend
     # Env mínimo que exige `config/env.js` al ser importado por los tests.
-    # Valores dummy: ningún test unitario abre conexión a Postgres ni firma JWTs reales.
+    # Valores dummy: ningún test unitario abre conexión a la base ni firma JWTs reales.
     env:
-      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      DATABASE_URL: mysql://ci:ci@localhost:3306/ci
       JWT_SECRET: ci-jwt-secret-not-used-for-real-signing-just-to-pass-config-validation
       NODE_ENV: development
     steps:
@@ -32,8 +32,6 @@ jobs:
           cache: 'npm'
           cache-dependency-path: backend/package-lock.json
       - run: npm ci
-      # Genera el cliente de Prisma; sin esto, los imports desde @prisma/client fallarían.
-      - run: npx prisma generate
       - run: npm test
 
   frontend:

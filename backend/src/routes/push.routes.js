@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { prisma } from '../lib/prisma.js';
+import { db } from '../lib/db.js';
 import { asyncHandler } from '../lib/asyncHandler.js';
 import { auth } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
@@ -23,11 +23,12 @@ router.post(
   validate(pushSuscripcionSchema),
   asyncHandler(async (req, res) => {
     const { endpoint, keys } = req.body;
-    await prisma.pushSuscripcion.upsert({
-      where: { endpoint },
-      create: { endpoint, p256dh: keys.p256dh, auth: keys.auth, usuarioId: req.user.id },
-      update: { p256dh: keys.p256dh, auth: keys.auth, usuarioId: req.user.id },
-    });
+    await db.query(
+      `INSERT INTO PushSuscripcion (endpoint, p256dh, auth, usuarioId, createdAt)
+       VALUES (?, ?, ?, ?, ?)
+       ON DUPLICATE KEY UPDATE p256dh = VALUES(p256dh), auth = VALUES(auth), usuarioId = VALUES(usuarioId)`,
+      [endpoint, keys.p256dh, keys.auth, req.user.id, new Date()]
+    );
     res.status(201).json({ ok: true });
   })
 );
@@ -37,7 +38,10 @@ router.post(
   '/unsubscribe',
   validate(pushDesuscribirSchema),
   asyncHandler(async (req, res) => {
-    await prisma.pushSuscripcion.deleteMany({ where: { endpoint: req.body.endpoint, usuarioId: req.user.id } });
+    await db.query('DELETE FROM PushSuscripcion WHERE endpoint = ? AND usuarioId = ?', [
+      req.body.endpoint,
+      req.user.id,
+    ]);
     res.json({ ok: true });
   })
 );

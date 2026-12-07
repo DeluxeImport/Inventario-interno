@@ -1,8 +1,7 @@
-import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
+import { db, ejecutar } from './conexion.mjs';
+import { crearSiNoExiste } from './usuarios-iniciales.mjs';
 import { TIENDAS as CATALOGO } from '../src/data/tiendas.js';
-
-const prisma = new PrismaClient();
 
 // Contraseña inicial común; cada tienda debería cambiarla al ingresar.
 const PASS_INICIAL = 'tienda123';
@@ -10,27 +9,24 @@ const PASS_INICIAL = 'tienda123';
 // Catálogo importado de src/data/tiendas.js (única fuente de verdad).
 const TIENDAS = CATALOGO.map(({ username, nombre }) => ({ username, tienda: nombre }));
 
-async function main() {
+await ejecutar(async () => {
   // Limpia el usuario de ejemplo si quedó
-  await prisma.usuario.deleteMany({ where: { username: 'tmiraflores' } });
+  await db.query('DELETE FROM Usuario WHERE username = ?', ['tmiraflores']);
 
   const hash = await bcrypt.hash(PASS_INICIAL, 10);
   let creados = 0;
   for (const t of TIENDAS) {
-    const existe = await prisma.usuario.findUnique({ where: { username: t.username } });
-    if (existe) {
+    const ok = await crearSiNoExiste({
+      username: t.username,
+      nombre: t.tienda,
+      passwordHash: hash,
+      rol: 'tienda',
+      tienda: t.tienda,
+    });
+    if (!ok) {
       console.log(`  - ${t.username}: ya existe, omitido.`);
       continue;
     }
-    await prisma.usuario.create({
-      data: {
-        username: t.username,
-        nombre: t.tienda,
-        passwordHash: hash,
-        rol: 'tienda',
-        tienda: t.tienda,
-      },
-    });
     creados++;
     console.log(`  + ${t.username}  →  ${t.tienda}`);
   }
@@ -38,11 +34,4 @@ async function main() {
   console.log(`Tiendas creadas: ${creados}. Contraseña inicial de todas: ${PASS_INICIAL}`);
   console.log('(Cada tienda debe cambiar su contraseña al ingresar.)');
   console.log('============================================');
-}
-
-main()
-  .catch((e) => {
-    console.error(e);
-    process.exit(1);
-  })
-  .finally(() => prisma.$disconnect());
+});

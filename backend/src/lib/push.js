@@ -1,6 +1,6 @@
 import webpush from 'web-push';
 import { config } from '../config/env.js';
-import { prisma } from './prisma.js';
+import { db } from './db.js';
 
 if (config.push.enabled) {
   webpush.setVapidDetails(config.push.subject, config.push.publicKey, config.push.privateKey);
@@ -14,7 +14,7 @@ if (config.push.enabled) {
 export async function notificarPush(usuarioIds, { titulo, cuerpo, url }) {
   if (!config.push.enabled || !usuarioIds?.length) return;
   try {
-    const subs = await prisma.pushSuscripcion.findMany({ where: { usuarioId: { in: usuarioIds } } });
+    const subs = await db.query('SELECT * FROM PushSuscripcion WHERE usuarioId IN (?)', [usuarioIds]);
     const payload = JSON.stringify({ title: titulo, body: cuerpo, url: url || '/' });
     await Promise.all(
       subs.map(async (s) => {
@@ -25,7 +25,7 @@ export async function notificarPush(usuarioIds, { titulo, cuerpo, url }) {
           );
         } catch (e) {
           if (e.statusCode === 404 || e.statusCode === 410) {
-            await prisma.pushSuscripcion.delete({ where: { id: s.id } }).catch(() => {});
+            await db.query('DELETE FROM PushSuscripcion WHERE id = ?', [s.id]).catch(() => {});
           } else {
             console.error('[push] no se pudo enviar:', e.message);
           }

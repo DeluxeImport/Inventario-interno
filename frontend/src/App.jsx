@@ -180,7 +180,7 @@ export default function App() {
           {activeView === 'traspasos' && (
             <Traspasos user={user} onError={onError} onChanged={refrescarGlobal} />
           )}
-          {activeView === 'dashboard' && <Dashboard stats={stats} />}
+          {activeView === 'dashboard' && <Dashboard stats={stats} user={user} onError={onError} />}
           {activeView === 'admin' && user.rol === 'admin' && (
             <Admin currentUser={user} onError={onError} />
           )}

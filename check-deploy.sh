@@ -52,29 +52,22 @@ else
   BAD "Falta backend/.env  ->  cp backend/.env.example backend/.env  y complétalo"
 fi
 
-# ---- 3. Dependencias y Prisma ----
+# ---- 3. Dependencias y base de datos ----
 titulo "Dependencias / Base de datos"
 [ -d backend/node_modules ]  && OK "Dependencias del backend instaladas" || BAD "Falta instalar backend  ->  cd backend && npm install"
 [ -d frontend/node_modules ] && OK "Dependencias del frontend instaladas" || BAD "Falta instalar frontend ->  cd frontend && npm install"
-if [ -d backend/node_modules/.prisma/client ] || [ -d backend/node_modules/@prisma/client ]; then
-  OK "Cliente Prisma generado"
-else WARN "Cliente Prisma no generado  ->  cd backend && npx prisma generate"; fi
+[ -d backend/node_modules/mysql2 ] && OK "Conector mysql2 instalado" || BAD "Falta mysql2  ->  cd backend && npm install"
 
-# Tipo de base de datos y coherencia con el schema
+# Tipo de base de datos (el sistema usa MySQL / TiDB)
 DBU=$(getenv DATABASE_URL)
-PROV=$(grep -E 'provider[[:space:]]*=' backend/prisma/schema.prisma 2>/dev/null | grep -m1 -oE '"(sqlite|postgresql|mysql)"' | tr -d '"')
 case "$DBU" in
-  file:*)
-    [ "$PROV" = "sqlite" ] && OK "Base SQLite (provider=sqlite, coincide)" || WARN "DATABASE_URL es SQLite pero schema.prisma usa provider=$PROV"
-    f="backend/prisma/$(echo "$DBU" | sed 's#^file:##; s#^\./##')"
-    [ -f "$f" ] && OK "Archivo de base existe ($f)" || WARN "No se ve el archivo $f (corre las migraciones/seed)"
-    ;;
-  postgres*|postgresql*)
-    [ "$PROV" = "postgresql" ] && OK "Base PostgreSQL (provider=postgresql, coincide)" || BAD "DATABASE_URL es Postgres pero schema.prisma usa provider=$PROV (cámbialo y corre prisma migrate)"
-    WARN "Verifica que la base Postgres exista y sea accesible con esa URL"
+  mysql*)
+    OK "Base MySQL/TiDB configurada"
+    case "$DBU" in *tidbcloud.com*) case "$DBU" in *sslaccept=strict*) OK "TiDB con SSL (sslaccept=strict)";; *) BAD "TiDB Cloud exige SSL: agrega ?sslaccept=strict al final de DATABASE_URL";; esac;; esac
+    WARN "Verifica la conexión con:  cd backend && npm run db:tablas  (no borra nada)"
     ;;
   "") : ;;
-  *) WARN "No reconozco el tipo de DATABASE_URL" ;;
+  *) BAD "DATABASE_URL debe empezar con mysql:// (el sistema ya no usa SQLite ni PostgreSQL)" ;;
 esac
 
 # ---- 4. Build del frontend (lo que se publica) ----

@@ -193,7 +193,7 @@ test('buildConfig: en producción exige CORS_ORIGIN explícito', () => {
   assert.throws(
     () =>
       buildConfig({
-        DATABASE_URL: 'postgresql://user:pass@localhost:5432/db',
+        DATABASE_URL: 'mysql://user:pass@localhost:3306/db',
         NODE_ENV: 'production',
         JWT_SECRET: 'a'.repeat(32),
       }),
@@ -203,7 +203,7 @@ test('buildConfig: en producción exige CORS_ORIGIN explícito', () => {
 
 test('buildConfig: en desarrollo permite cualquier origen si CORS_ORIGIN está vacío', () => {
   const cfg = buildConfig({
-    DATABASE_URL: 'postgresql://user:pass@localhost:5432/db',
+    DATABASE_URL: 'mysql://user:pass@localhost:3306/db',
     NODE_ENV: 'development',
     JWT_SECRET: 'a'.repeat(32),
     CORS_ORIGIN: '',
@@ -213,7 +213,7 @@ test('buildConfig: en desarrollo permite cualquier origen si CORS_ORIGIN está v
 
 test('buildConfig: normaliza lista de CORS_ORIGIN cuando está configurado', () => {
   const cfg = buildConfig({
-    DATABASE_URL: 'postgresql://user:pass@localhost:5432/db',
+    DATABASE_URL: 'mysql://user:pass@localhost:3306/db',
     NODE_ENV: 'production',
     JWT_SECRET: 'a'.repeat(32),
     CORS_ORIGIN: 'https://a.com, https://b.com ',
@@ -221,34 +221,22 @@ test('buildConfig: normaliza lista de CORS_ORIGIN cuando está configurado', () 
   assert.deepEqual(cfg.corsOrigin, ['https://a.com', 'https://b.com']);
 });
 
-test('buildConfig: WhatsApp queda desactivado si falta alguna credencial', () => {
-  const cfg = buildConfig({
-    DATABASE_URL: 'postgresql://user:pass@localhost:5432/db',
+test('buildConfig: WhatsApp usa los dos números por defecto o la lista indicada', () => {
+  const base = {
+    DATABASE_URL: 'mysql://user:pass@localhost:3306/db',
     NODE_ENV: 'development',
     JWT_SECRET: 'a'.repeat(32),
-    CALLMEBOT_PHONE: '+51987654321',
-  });
-  assert.deepEqual(cfg.whatsapp, {
-    enabled: false,
-    phone: '+51987654321',
-    apikey: null,
-  });
-});
-
-test('buildConfig: WhatsApp se activa con teléfono y API key', () => {
-  const cfg = buildConfig({
-    DATABASE_URL: 'postgresql://user:pass@localhost:5432/db',
-    NODE_ENV: 'production',
-    JWT_SECRET: 'a'.repeat(32),
-    CORS_ORIGIN: 'https://inventario.example.com',
-    CALLMEBOT_PHONE: ' +51987654321 ',
-    CALLMEBOT_APIKEY: ' 123456 ',
-  });
-  assert.deepEqual(cfg.whatsapp, {
+  };
+  assert.deepEqual(buildConfig(base).whatsapp, {
     enabled: true,
-    phone: '+51987654321',
-    apikey: '123456',
+    destinos: ['946928421', '992778984', '957251807'],
   });
+  assert.deepEqual(
+    buildConfig({ ...base, WHATSAPP_DESTINOS: '+51992778984, +51911222333,' }).whatsapp,
+    { enabled: true, destinos: ['+51992778984', '+51911222333'] }
+  );
+  assert.deepEqual(buildConfig({ ...base, WHATSAPP_DESTINOS: '' }).whatsapp,
+    { enabled: false, destinos: [] });
 });
 
 test('soloAlmacen: rechaza roles desconocidos en vez de heredarlos como almacén', () => {

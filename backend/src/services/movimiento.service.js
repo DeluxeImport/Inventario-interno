@@ -1,4 +1,4 @@
-import { prisma } from '../lib/prisma.js';
+import { db } from '../lib/db.js';
 import { withEstado, clampLimit } from '../utils/index.js';
 import { notFound, badRequest } from '../lib/AppError.js';
 import { MOV_TIPOS, STOCK_ESTADOS } from '../constants/index.js';
@@ -10,35 +10,68 @@ const parseFecha = (s) => {
   return Number.isNaN(d.getTime()) ? null : d;
 };
 
+// Columnas de Producto con prefijo "p_" para poder armar el objeto anidado.
+const COLS_PRODUCTO = [
+  'id', 'categoria', 'producto', 'unidad', 'stockCompleto', 'stockIncompleto', 'stockMinimo',
+  'unidadesPorPaquete', 'precio', 'solicitable', 'createdAt', 'updatedAt',
+];
+export const selectProducto = (alias = 'p') =>
+  COLS_PRODUCTO.map((c) => `${alias}.\`${c}\` AS p_${c}`).join(', ');
+
+// Separa las columnas "p_*" de una fila en { ...fila, producto: {...} }.
+export function conProducto(fila, clave = 'producto') {
+  const base = {};
+  const prod = {};
+  for (const [k, v] of Object.entries(fila)) {
+    if (k.startsWith('p_')) prod[k.slice(2)] = v;
+    else base[k] = v;
+  }
+  return { ...base, [clave]: prod };
+}
+
 // Lista paginada por cursor (id descendente ≈ más reciente primero). `cursor` = id del
 // último movimiento ya cargado; devuelve la página siguiente (más antiguos).
 // Filtros opcionales: productoId, tipo (ENTRADA/SALIDA) y rango de fechas (desde/hasta).
-export function listar({ productoId, limit, cursor, desde, hasta, tipo } = {}) {
-  const where = {};
-  if (productoId) where.productoId = Number(productoId);
-  if (tipo === MOV_TIPOS.ENTRADA || tipo === MOV_TIPOS.SALIDA) where.tipo = tipo;
+export async function listar({ productoId, limit, cursor, desde, hasta, tipo } = {}) {
+  const where = [];
+  const params = [];
+  if (productoId) {
+    where.push('m.productoId = ?');
+    params.push(Number(productoId));
+  }
+  if (tipo === MOV_TIPOS.ENTRADA || tipo === MOV_TIPOS.SALIDA) {
+    where.push('m.tipo = ?');
+    params.push(tipo);
+  }
 
   const d = parseFecha(desde);
   const h = parseFecha(hasta);
-  if (d || h) {
-    where.fecha = {};
-    if (d) where.fecha.gte = d;
-    if (h) {
-      // "hasta" incluye todo ese día: menor que el día siguiente.
-      const finDia = new Date(h);
-      finDia.setDate(finDia.getDate() + 1);
-      where.fecha.lt = finDia;
-    }
+  if (d) {
+    where.push('m.fecha >= ?');
+    params.push(d);
+  }
+  if (h) {
+    // "hasta" incluye todo ese día: menor que el día siguiente.
+    const finDia = new Date(h);
+    finDia.setDate(finDia.getDate() + 1);
+    where.push('m.fecha < ?');
+    params.push(finDia);
+  }
+  if (cursor) {
+    where.push('m.id < ?');
+    params.push(Number(cursor));
   }
 
   const take = clampLimit(limit, 100, 200);
-  return prisma.movimiento.findMany({
-    where,
-    include: { producto: true },
-    orderBy: { id: 'desc' },
-    take,
-    ...(cursor ? { skip: 1, cursor: { id: Number(cursor) } } : {}),
-  });
+  const rows = await db.query(
+    `SELECT m.*, ${selectProducto('p')}
+     FROM Movimiento m JOIN Producto p ON p.id = m.productoId
+     ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
+     ORDER BY m.id DESC
+     LIMIT ?`,
+    [...params, take]
+  );
+  return rows.map((r) => conProducto(r));
 }
 
 // Ajusta el stock de un producto y crea su Movimiento, de forma atómica dentro
@@ -51,37 +84,43 @@ export async function ajustarStockYMovimiento(tx, data, responsablePorDefecto) {
   if (!productoId || ![MOV_TIPOS.ENTRADA, MOV_TIPOS.SALIDA].includes(tipo) || !cant || cant <= 0)
     throw badRequest('Datos del movimiento inválidos.');
 
-  const prod = await tx.producto.findUnique({ where: { id: Number(productoId) } });
+  const prod = await tx.one('SELECT * FROM Producto WHERE id = ?', [Number(productoId)]);
   if (!prod) throw notFound('Producto no encontrado.');
 
-  // Ajuste atómico del stock (increment/decrement) para evitar lost-updates entre
-  // movimientos concurrentes. En SALIDA el guard `gte` impide dejar el stock negativo.
+  const ahora = new Date();
+  // Ajuste atómico del stock (stock = stock ± n) para evitar lost-updates entre
+  // movimientos concurrentes. En SALIDA la condición `stockCompleto >= n` impide dejar el stock negativo.
   if (tipo === MOV_TIPOS.SALIDA) {
-    const res = await tx.producto.updateMany({
-      where: { id: prod.id, stockCompleto: { gte: cant } },
-      data: { stockCompleto: { decrement: cant } },
-    });
-    if (res.count === 0)
+    const res = await tx.query(
+      'UPDATE Producto SET stockCompleto = stockCompleto - ?, updatedAt = ? WHERE id = ? AND stockCompleto >= ?',
+      [cant, ahora, prod.id, cant]
+    );
+    if (res.affectedRows === 0)
       throw badRequest(`Stock insuficiente. Disponible (completo): ${prod.stockCompleto}`);
   } else {
-    await tx.producto.update({
-      where: { id: prod.id },
-      data: { stockCompleto: { increment: cant } },
-    });
+    await tx.query('UPDATE Producto SET stockCompleto = stockCompleto + ?, updatedAt = ? WHERE id = ?', [
+      cant,
+      ahora,
+      prod.id,
+    ]);
   }
-  const updated = await tx.producto.findUnique({ where: { id: prod.id } });
-  const mov = await tx.movimiento.create({
-    data: {
-      productoId: prod.id,
+  const updated = await tx.one('SELECT * FROM Producto WHERE id = ?', [prod.id]);
+  const ins = await tx.query(
+    `INSERT INTO Movimiento (productoId, tipo, cantidad, destino, responsable, observacion, compraId, precioUnitario, fecha)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      prod.id,
       tipo,
-      cantidad: cant,
-      destino: destino?.trim() || null,
-      responsable: responsable?.trim() || responsablePorDefecto,
-      observacion: observacion?.trim() || null,
-      compraId: compraId || null,
-      precioUnitario: precioUnitario != null ? Number(precioUnitario) : null,
-    },
-  });
+      cant,
+      destino?.trim() || null,
+      responsable?.trim() || responsablePorDefecto,
+      observacion?.trim() || null,
+      compraId || null,
+      precioUnitario != null ? Number(precioUnitario) : null,
+      ahora,
+    ]
+  );
+  const mov = await tx.one('SELECT * FROM Movimiento WHERE id = ?', [ins.insertId]);
   const producto = withEstado(updated);
   // Alerta solo cuando el movimiento EMPEORA el estado (evita avisar de nuevo
   // si el producto ya estaba en stock bajo). La notificación la dispara la ruta.
@@ -93,35 +132,43 @@ export async function ajustarStockYMovimiento(tx, data, responsablePorDefecto) {
 }
 
 // Registra entrada/salida ajustando el stock de forma atómica.
-export async function registrar(data, responsablePorDefecto) {
-  return prisma.$transaction((tx) => ajustarStockYMovimiento(tx, data, responsablePorDefecto));
+export function registrar(data, responsablePorDefecto) {
+  return db.transaction((tx) => ajustarStockYMovimiento(tx, data, responsablePorDefecto));
 }
 
 // Elimina un movimiento y revierte su efecto en el stock (de forma atómica).
 // Una ENTRADA borrada descuenta lo que había sumado; una SALIDA borrada lo devuelve.
-export async function eliminar(id) {
-  return prisma.$transaction(async (tx) => {
-    const mov = await tx.movimiento.findUnique({ where: { id }, include: { producto: true } });
-    if (!mov) throw notFound('Movimiento no encontrado.');
+export function eliminar(id) {
+  return db.transaction(async (tx) => {
+    const fila = await tx.one(
+      `SELECT m.*, ${selectProducto('p')}
+       FROM Movimiento m JOIN Producto p ON p.id = m.productoId
+       WHERE m.id = ?`,
+      [id]
+    );
+    if (!fila) throw notFound('Movimiento no encontrado.');
+    const mov = conProducto(fila);
+    const ahora = new Date();
 
-    // Al revertir una ENTRADA se resta (guard para no dejar negativo); al revertir una SALIDA se suma.
+    // Al revertir una ENTRADA se resta (sin dejar negativo); al revertir una SALIDA se suma.
     if (mov.tipo === MOV_TIPOS.ENTRADA) {
-      const res = await tx.producto.updateMany({
-        where: { id: mov.productoId, stockCompleto: { gte: mov.cantidad } },
-        data: { stockCompleto: { decrement: mov.cantidad } },
-      });
-      if (res.count === 0)
+      const res = await tx.query(
+        'UPDATE Producto SET stockCompleto = stockCompleto - ?, updatedAt = ? WHERE id = ? AND stockCompleto >= ?',
+        [mov.cantidad, ahora, mov.productoId, mov.cantidad]
+      );
+      if (res.affectedRows === 0)
         throw badRequest(
           `No se puede eliminar: revertir esta entrada dejaría el stock negativo (disponible: ${mov.producto.stockCompleto}, a revertir: ${mov.cantidad}).`
         );
     } else {
-      await tx.producto.update({
-        where: { id: mov.productoId },
-        data: { stockCompleto: { increment: mov.cantidad } },
-      });
+      await tx.query('UPDATE Producto SET stockCompleto = stockCompleto + ?, updatedAt = ? WHERE id = ?', [
+        mov.cantidad,
+        ahora,
+        mov.productoId,
+      ]);
     }
-    const updated = await tx.producto.findUnique({ where: { id: mov.productoId } });
-    await tx.movimiento.delete({ where: { id } });
+    const updated = await tx.one('SELECT * FROM Producto WHERE id = ?', [mov.productoId]);
+    await tx.query('DELETE FROM Movimiento WHERE id = ?', [id]);
     return { mov, producto: withEstado(updated) };
   });
 }

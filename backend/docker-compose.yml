@@ -1,24 +1,28 @@
-# PostgreSQL para el Sistema de Inventario.
+# MySQL 8 local para desarrollo (en producción se usa TiDB Cloud).
 # Uso:  docker compose up -d   (levanta la base)   |   docker compose down   (la detiene)
-# Los datos persisten en el volumen `inventario_pgdata` aunque apagues el contenedor.
+# Los datos persisten en el volumen `inventario_mysqldata` aunque apagues el contenedor.
+# URL para backend/.env:
+#   DATABASE_URL="mysql://inventario:inventario_local_pass@localhost:3306/inventario"
+# Luego, dentro de backend/:  npm run db:setup
 services:
   db:
-    image: postgres:16-alpine
+    image: mysql:8.4
     container_name: inventario_db
     restart: unless-stopped
     environment:
-      POSTGRES_USER: inventario
-      POSTGRES_PASSWORD: inventario_local_pass # cámbiala en producción
-      POSTGRES_DB: inventario
+      MYSQL_ROOT_PASSWORD: root_local_pass # cámbiala si la expones
+      MYSQL_USER: inventario
+      MYSQL_PASSWORD: inventario_local_pass
+      MYSQL_DATABASE: inventario
     ports:
-      - '5432:5432'
+      - '127.0.0.1:3306:3306'
     volumes:
-      - inventario_pgdata:/var/lib/postgresql/data
+      - inventario_mysqldata:/var/lib/mysql
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U inventario -d inventario']
+      test: ['CMD', 'mysqladmin', 'ping', '-h', 'localhost', '-uinventario', '-pinventario_local_pass']
       interval: 5s
       timeout: 5s
       retries: 10
 
 volumes:
-  inventario_pgdata:
+  inventario_mysqldata:

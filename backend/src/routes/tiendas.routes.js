@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { tiendasPublicas } from '../data/tiendas.js';
 import { auth } from '../middleware/auth.js';
-import { prisma } from '../lib/prisma.js';
+import { db } from '../lib/db.js';
 import { ROLES } from '../constants/index.js';
 import { asyncHandler } from '../lib/asyncHandler.js';
 
@@ -16,12 +16,12 @@ router.get('/publicas', (_req, res) => res.json(tiendasPublicas()));
 // fuente real de qué tiendas existen — el admin las crea/edita desde el panel
 // de Usuarios sin depender de un catálogo estático que había que mantener a mano.
 router.get('/', auth, asyncHandler(async (_req, res) => {
-  const usuarios = await prisma.usuario.findMany({
-    where: { rol: ROLES.TIENDA, activo: true, tienda: { not: null } },
-    select: { tienda: true },
-    distinct: ['tienda'],
-    orderBy: { tienda: 'asc' },
-  });
+  const usuarios = await db.query(
+    `SELECT DISTINCT tienda FROM Usuario
+     WHERE rol = ? AND activo = TRUE AND tienda IS NOT NULL
+     ORDER BY tienda ASC`,
+    [ROLES.TIENDA]
+  );
   res.json(usuarios.map((u) => ({ nombre: u.tienda })));
 }));
 

@@ -1,7 +1,6 @@
-import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
-
-const prisma = new PrismaClient();
+import { ejecutar } from './conexion.mjs';
+import { crearSiNoExiste } from './usuarios-iniciales.mjs';
 
 const PASS_INICIAL = 'lider123';
 const LIDERES = [
@@ -11,35 +10,19 @@ const LIDERES = [
   { username: 'sistemas', nombre: 'Líder Sistemas', area: 'Sistemas' },
 ];
 
-async function main() {
+await ejecutar(async () => {
   const hash = await bcrypt.hash(PASS_INICIAL, 10);
   let creados = 0;
   for (const l of LIDERES) {
-    const existe = await prisma.usuario.findUnique({ where: { username: l.username } });
-    if (existe) {
+    const ok = await crearSiNoExiste({ ...l, passwordHash: hash, rol: 'lider' });
+    if (!ok) {
       console.log(`  - ${l.username}: ya existe, omitido.`);
       continue;
     }
-    await prisma.usuario.create({
-      data: {
-        username: l.username,
-        nombre: l.nombre,
-        passwordHash: hash,
-        rol: 'lider',
-        area: l.area,
-      },
-    });
     creados++;
     console.log(`  + ${l.username}  →  Área ${l.area}`);
   }
   console.log('============================================');
   console.log(`Líderes de área creados: ${creados}. Contraseña inicial: ${PASS_INICIAL}`);
   console.log('============================================');
-}
-
-main()
-  .catch((e) => {
-    console.error(e);
-    process.exit(1);
-  })
-  .finally(() => prisma.$disconnect());
+});

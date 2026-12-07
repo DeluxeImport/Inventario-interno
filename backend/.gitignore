@@ -1,4 +1,16 @@
 node_modules/
-prisma/dev.db
-prisma/dev.db-journal
 .env
+.env.antes-tidb
+.env.antes-prueba-local
+
+# Sesión de WhatsApp vinculada (es como una contraseña: no subir)
+whatsapp-auth/
+
+# Volcado de datos (contiene hashes de contraseñas)
+db/_dump.json
+
+# Respaldos y copias locales (pueden contener datos o contraseñas)
+db/respaldo_postgres.sql
+db/_export.mjs.viejo
+.env.save
+*.bak.*

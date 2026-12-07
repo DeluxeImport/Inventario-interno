@@ -7,7 +7,7 @@ Datos precargados desde el Excel original (70 productos en 7 categorías).
 
 - **Frontend:** React + Vite
 - **Backend:** Node.js + Express
-- **Base de datos:** PostgreSQL (vía Prisma ORM)
+- **Base de datos:** TiDB Cloud / MySQL 8 (conexión directa con `mysql2`, consultas SQL; tablas en `backend/db/schema.sql`)
 
 ## Funciones
 
@@ -74,10 +74,10 @@ src/
 ├── app.js                 Crea la app Express y monta routers + manejo de errores
 ├── config/env.js          Carga y VALIDA variables de entorno con zod
 ├── lib/
-│   ├── prisma.js          Instancia única de Prisma
+│   ├── db.js              Conexión a MySQL/TiDB (pool mysql2, transacciones)
 │   ├── asyncHandler.js    Envuelve handlers async → errores al manejador central
 │   ├── AppError.js        Errores de aplicación con código HTTP
-│   └── errorHandler.js    Manejo central de errores (zod / AppError / Prisma)
+│   └── errorHandler.js    Manejo central de errores (zod / AppError / MySQL)
 ├── constants/index.js     ROLES, ESTADOS, TIPOS (sin strings mágicos)
 ├── utils/index.js         getIp, withEstado, publicUser, codigoTicket
 ├── middleware/
@@ -91,7 +91,7 @@ src/
 tests/unit.test.js         Tests de la lógica crítica (node --test)
 ```
 
-Flujo de una petición: **route** (HTTP + validación) → **service** (negocio + Prisma) → **DB**.
+Flujo de una petición: **route** (HTTP + validación) → **service** (negocio + SQL) → **DB**.
 Errores: se lanzan como `AppError`/`ZodError` y los traduce un único `errorHandler`.
 
 ### Frontend (`frontend/src/`) — componentes por dominio
@@ -123,4 +123,9 @@ src/
 
 - Los movimientos de **entrada/salida** ajustan el campo **Stock completo**. El **Stock incompleto** (paquetes abiertos) se edita manualmente desde el botón *Editar*.
 - El **Stock total** = completo + incompleto. La alerta salta cuando `total ≤ mínimo`.
-- La base de datos esperada por el esquema actual es PostgreSQL. Para reiniciar un entorno local, recrea la base/volumen de PostgreSQL y vuelve a correr `npm run db:setup` desde `backend/`.
+- La base de datos es MySQL/TiDB. Scripts (desde `backend/`):
+  - `npm run db:tablas` — crea las tablas de `db/schema.sql` (no borra nada).
+  - `npm run db:setup` — tablas + productos, admin, tiendas y áreas iniciales (para una base nueva).
+  - `npm run db:importar` — carga `db/_dump.json` en una base vacía (migración).
+  - `node db/exportar-postgres.mjs` — saca los datos de la base PostgreSQL vieja a `db/_dump.json`.
+  - Para desarrollo local, `backend/docker-compose.yml` levanta un MySQL 8.

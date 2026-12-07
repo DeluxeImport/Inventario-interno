@@ -10,12 +10,7 @@ call npm install
 if errorlevel 1 goto error
 echo.
 echo [2/3] Creando base de datos, productos y usuario admin...
-call npx prisma generate
-call npx prisma db push
-call node prisma/seed.js
-call node prisma/seed_admin.js
-call node prisma/seed_tiendas.js
-call node prisma/seed_areas.js
+call npm run db:setup
 if errorlevel 1 goto error
 echo.
 echo [3/3] Instalando dependencias del frontend...

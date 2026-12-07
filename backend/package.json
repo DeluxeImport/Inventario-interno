@@ -6,14 +6,18 @@
     "dev": "node src/index.js",
     "start": "node src/index.js",
     "test": "node --test",
-    "seed": "node prisma/seed.js",
-    "seed:admin": "node prisma/seed_admin.js",
-    "seed:tiendas": "node prisma/seed_tiendas.js",
-    "seed:areas": "node prisma/seed_areas.js",
-    "db:setup": "prisma generate && prisma db push && node prisma/seed.js && node prisma/seed_admin.js && node prisma/seed_tiendas.js && node prisma/seed_areas.js"
+    "whatsapp:vincular": "node scripts/vincular-whatsapp.js",
+    "db:tablas": "node db/crear-tablas.mjs",
+    "db:importar": "node db/importar.mjs",
+    "seed": "node db/seed.js",
+    "seed:admin": "node db/seed_admin.js",
+    "seed:tiendas": "node db/seed_tiendas.js",
+    "seed:areas": "node db/seed_areas.js",
+    "db:setup": "node db/crear-tablas.mjs && node db/seed.js && node db/seed_admin.js && node db/seed_tiendas.js && node db/seed_areas.js",
+    "whatsapp:probar": "node scripts/probar-whatsapp.js"
   },
   "dependencies": {
-    "@prisma/client": "^5.22.0",
+    "@whiskeysockets/baileys": "^7.0.0",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.5",
     "express": "^4.21.2",
@@ -21,10 +25,10 @@
     "helmet": "^8.2.0",
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.3.0",
+    "mysql2": "^3.26.1",
+    "pino": "^10.4.0",
+    "qrcode-terminal": "^0.12.0",
     "web-push": "^3.6.7",
     "zod": "^4.4.3"
-  },
-  "devDependencies": {
-    "prisma": "^5.22.0"
   }
 }

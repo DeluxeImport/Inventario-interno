@@ -1,7 +1,7 @@
 // Catálogo único de tiendas que usan el portal.
 // Consumido por:
 //  - GET /api/tiendas/publicas (carrusel público del login)
-//  - prisma/seed_tiendas.js (creación de cuentas iniciales)
+//  - db/seed_tiendas.js (creación de cuentas iniciales)
 // Para agregar/quitar una tienda: edita este archivo y re-corre el seed.
 //
 // Campos:

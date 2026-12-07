@@ -1,5 +1,5 @@
 import jwt from 'jsonwebtoken';
-import { prisma } from '../lib/prisma.js';
+import { db } from '../lib/db.js';
 import { config } from '../config/env.js';
 import { asyncHandler } from '../lib/asyncHandler.js';
 import { unauthorized, forbidden } from '../lib/AppError.js';
@@ -20,7 +20,7 @@ export const auth = asyncHandler(async (req, _res, next) => {
     throw unauthorized('Sesión expirada o inválida.');
   }
 
-  const user = await prisma.usuario.findUnique({ where: { id: payload.id } });
+  const user = await db.one('SELECT * FROM Usuario WHERE id = ?', [payload.id]);
   if (!user || !user.activo) throw unauthorized('Sesión inválida.');
 
   req.user = user;

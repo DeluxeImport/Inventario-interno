@@ -13,12 +13,13 @@ import { badRequest, forbidden } from '../lib/AppError.js';
 import { ROLES } from '../constants/index.js';
 import { getIp } from '../utils/index.js';
 import { notificarWhatsapp } from '../lib/whatsapp.js';
+import * as avisos from '../lib/avisos.js';
 import { notificarPush } from '../lib/push.js';
 import * as traspasos from '../services/traspaso.service.js';
 import * as actividad from '../services/actividad.service.js';
 
 // Único punto de conversión id-de-ruta -> número: rechaza de entrada cualquier
-// id no numérico en vez de dejar que llegue como NaN a Prisma (que lo
+// id no numérico en vez de dejar que llegue como NaN a la base de datos (que lo
 // devolvería como un 500 críptico en vez de un 400 claro).
 const parseId = (raw) => {
   const id = Number(raw);
@@ -77,9 +78,7 @@ router.post(
       `${t.codigo}: ${t.origenTienda} → ${t.destinoTienda} (${t.codigoProducto} ${t.producto})`,
       getIp(req)
     );
-    notificarWhatsapp(
-      `🔄 Nuevo traspaso ${t.codigo}: ${t.origenTienda} → ${t.destinoTienda} — ${t.cantidad} ${t.unidad || ''} de "${t.producto}" (cód. ${t.codigoProducto}).`
-    );
+    notificarWhatsapp(avisos.nuevoTraspaso(t));
     traspasos
       .usuariosParaNotificarCreacion(t.destinoTienda)
       .then((usuarioIds) =>
@@ -132,9 +131,8 @@ router.put(
     const result = await traspasos.cambiarEstado(req.user, id, req.body);
     await actividad.registrar(req.user.id, result.accionLog, result.traspaso.codigo, getIp(req));
     const t = result.traspaso;
-    const ESTADO_LABEL = { ACEPTADO: 'Recibido', RECHAZADO: 'Rechazado', CANCELADO: 'Cancelado' };
-    const estado = ESTADO_LABEL[t.estado] || t.estado;
-    notificarWhatsapp(`Traspaso ${t.codigo}: ${estado}. ${t.origenTienda} → ${t.destinoTienda}.${t.motivoRechazo ? ` Motivo: ${t.motivoRechazo}` : ''}`);
+    const estado = avisos.estadoTraspasoLabel(t.estado);
+    notificarWhatsapp(avisos.traspasoEstado(t));
     // Solo a quien lo creó: el otro lado ya sabe (fue quien acaba de actuar).
     notificarPush([t.solicitanteId], {
       titulo: `Traspaso ${t.codigo}: ${estado}`,

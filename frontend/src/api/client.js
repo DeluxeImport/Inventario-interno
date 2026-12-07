@@ -94,6 +94,7 @@ export const api = {
   },
   categorias: () => req('/categorias'),
   stats: () => req('/stats'),
+  avisoReposicion: () => req('/avisos/reposicion', { method: 'POST' }),
   destinos: () => req('/destinos'),
   crearProducto: (data) => req('/productos', { method: 'POST', body: JSON.stringify(data) }),
   editarProducto: (id, data) => req(`/productos/${id}`, { method: 'PUT', body: JSON.stringify(data) }),

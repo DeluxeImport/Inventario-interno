@@ -5,6 +5,7 @@ import { validate } from '../middleware/validate.js';
 import { ticketCrearSchema, ticketEstadoSchema } from '../validators/schemas.js';
 import { getIp, codigoTicket } from '../utils/index.js';
 import { notificarWhatsapp } from '../lib/whatsapp.js';
+import * as avisos from '../lib/avisos.js';
 import * as tickets from '../services/ticket.service.js';
 import * as actividad from '../services/actividad.service.js';
 
@@ -31,9 +32,7 @@ router.post(
     );
     const origen =
       ticket.solicitante?.tienda || ticket.solicitante?.area || ticket.solicitante?.nombre;
-    notificarWhatsapp(
-      `📩 Nueva solicitud ${ticket.codigo} de ${origen} (${ticket.items.length} producto/s).`
-    );
+    notificarWhatsapp(avisos.nuevaSolicitud(ticket.codigo, origen, ticket.items.length));
     res.status(201).json(ticket);
   })
 );
@@ -52,7 +51,7 @@ router.put(
       // Si no se pudo entregar por falta de stock, avisa para reponer y
       // re-lanza el error para que el admin lo vea igual.
       if (/stock insuficiente/i.test(e.message)) {
-        notificarWhatsapp(`⚠️ No se pudo entregar ${codigoTicket(id)}: ${e.message} Reponer stock.`);
+        notificarWhatsapp(avisos.entregaSinStock(codigoTicket(id), e.message));
       }
       throw e;
     }

@@ -1,5 +1,5 @@
 import bcrypt from 'bcryptjs';
-import { prisma } from '../lib/prisma.js';
+import { db } from '../lib/db.js';
 import { publicUser } from '../utils/index.js';
 import { badRequest, notFound } from '../lib/AppError.js';
 import { ROLES, ROLES_LIST, AREAS } from '../constants/index.js';
@@ -16,25 +16,25 @@ function validarDestino(rol, tienda, area) {
     throw badRequest('Debes indicar el área para un usuario de rol líder.');
 }
 
+const buscarPorId = (id) => db.one('SELECT * FROM Usuario WHERE id = ?', [id]);
+
 export async function listar() {
-  const users = await prisma.usuario.findMany({ orderBy: { createdAt: 'asc' } });
+  const users = await db.query('SELECT * FROM Usuario ORDER BY createdAt ASC, id ASC');
   return users.map(publicUser);
 }
 
 // Posibles destinos de una salida de stock: tiendas registradas + áreas fijas.
 export async function destinos() {
-  const rows = await prisma.usuario.findMany({
-    where: { tienda: { not: null } },
-    distinct: ['tienda'],
-    select: { tienda: true },
-    orderBy: { tienda: 'asc' },
-  });
+  const rows = await db.query(
+    'SELECT DISTINCT tienda FROM Usuario WHERE tienda IS NOT NULL ORDER BY tienda ASC'
+  );
   const tiendas = rows.map((r) => r.tienda).filter(Boolean);
   return { tiendas, areas: AREAS };
 }
 
 export async function crear(data) {
-  const existe = await prisma.usuario.findUnique({ where: { username: data.username.trim() } });
+  const username = data.username.trim();
+  const existe = await db.one('SELECT id FROM Usuario WHERE username = ?', [username]);
   if (existe) throw badRequest('Ese nombre de usuario ya existe.');
 
   const rol = normRol(data.rol);
@@ -44,21 +44,16 @@ export async function crear(data) {
   assertPasswordAllowed(data.password);
 
   const passwordHash = await bcrypt.hash(data.password, 10);
-  const nuevo = await prisma.usuario.create({
-    data: {
-      username: data.username.trim(),
-      nombre: data.nombre.trim(),
-      passwordHash,
-      rol,
-      tienda,
-      area,
-    },
-  });
-  return publicUser(nuevo);
+  const res = await db.query(
+    `INSERT INTO Usuario (username, nombre, passwordHash, rol, tienda, area, activo, createdAt)
+     VALUES (?, ?, ?, ?, ?, ?, TRUE, ?)`,
+    [username, data.nombre.trim(), passwordHash, rol, tienda, area, new Date()]
+  );
+  return publicUser(await buscarPorId(res.insertId));
 }
 
 export async function actualizar(id, data) {
-  const actual = await prisma.usuario.findUnique({ where: { id } });
+  const actual = await buscarPorId(id);
   if (!actual) throw notFound('Usuario no encontrado.');
 
   const patch = {};
@@ -80,11 +75,24 @@ export async function actualizar(id, data) {
     'area' in patch ? patch.area : actual.area
   );
 
-  const upd = await prisma.usuario.update({ where: { id }, data: patch });
+  const campos = Object.keys(patch);
+  if (campos.length > 0) {
+    await db.query(
+      `UPDATE Usuario SET ${campos.map((c) => `\`${c}\` = ?`).join(', ')} WHERE id = ?`,
+      [...campos.map((c) => patch[c]), id]
+    );
+  }
+  const upd = await buscarPorId(id);
+  if (!upd) throw notFound('El registro no existe o ya fue eliminado.');
   return publicUser(upd);
 }
 
 export async function eliminar(id, actorId) {
   if (id === actorId) throw badRequest('No puedes eliminar tu propio usuario.');
-  return prisma.usuario.delete({ where: { id } });
+  const u = await buscarPorId(id);
+  if (!u) throw notFound('El registro no existe o ya fue eliminado.');
+  // Sus actividades, solicitudes, traspasos y suscripciones se borran en cascada
+  // (llaves foráneas de la base).
+  await db.query('DELETE FROM Usuario WHERE id = ?', [id]);
+  return u;
 }

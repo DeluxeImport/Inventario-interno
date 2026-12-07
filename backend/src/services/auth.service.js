@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { prisma } from '../lib/prisma.js';
+import { db } from '../lib/db.js';
 import { config } from '../config/env.js';
 import { publicUser } from '../utils/index.js';
 import { unauthorized, badRequest } from '../lib/AppError.js';
@@ -9,7 +9,7 @@ import { assertPasswordAllowed } from '../security/passwordPolicy.js';
 import * as actividad from './actividad.service.js';
 
 export async function login({ username, password, seccion, ip }) {
-  const user = await prisma.usuario.findUnique({ where: { username: (username || '').trim() } });
+  const user = await db.one('SELECT * FROM Usuario WHERE username = ?', [(username || '').trim()]);
   if (!user || !user.activo) throw unauthorized('Usuario o contraseña incorrectos.');
 
   const ok = await bcrypt.compare(password || '', user.passwordHash);
@@ -23,10 +23,8 @@ export async function login({ username, password, seccion, ip }) {
     throw unauthorized(`Esta cuenta ingresa por el portal de ${SECCION_LABEL[portalCorrecto]}.`);
   }
 
-  await prisma.usuario.update({
-    where: { id: user.id },
-    data: { ultimoLogin: new Date(), ultimaIp: ip },
-  });
+  const ahora = new Date();
+  await db.query('UPDATE Usuario SET ultimoLogin = ?, ultimaIp = ? WHERE id = ?', [ahora, ip, user.id]);
   await actividad.registrar(user.id, 'Inicio de sesión', `Ingreso desde ${ip}`, ip);
 
   const token = jwt.sign({ id: user.id, rol: user.rol }, config.jwtSecret, {
@@ -41,6 +39,6 @@ export async function cambiarPassword(user, { actual, nueva }, ip) {
   assertPasswordAllowed(nueva);
 
   const passwordHash = await bcrypt.hash(nueva, 10);
-  await prisma.usuario.update({ where: { id: user.id }, data: { passwordHash } });
+  await db.query('UPDATE Usuario SET passwordHash = ? WHERE id = ?', [passwordHash, user.id]);
   await actividad.registrar(user.id, 'Cambio de contraseña', null, ip);
 }

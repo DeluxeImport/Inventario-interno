@@ -12,14 +12,24 @@ const schema = z.object({
     ),
   JWT_EXPIRES_IN: z.string().default('12h'),
   CORS_ORIGIN: z.string().optional(),
-  // Notificaciones por WhatsApp vía CallMeBot (opcional). Si faltan, se desactiva.
-  CALLMEBOT_PHONE: z.string().trim().optional(),
-  CALLMEBOT_APIKEY: z.string().trim().optional(),
+  // Avisos por WhatsApp: números que los reciben, separados por coma.
+  // Si no se indica, se usan los números por defecto (DESTINOS_WHATSAPP).
+  // Para apagar los avisos: WHATSAPP_DESTINOS= (vacío).
+  WHATSAPP_DESTINOS: z.string().optional(),
   // Notificaciones push del navegador (opcional). Si faltan, se desactiva.
   VAPID_PUBLIC_KEY: z.string().optional(),
   VAPID_PRIVATE_KEY: z.string().optional(),
   VAPID_SUBJECT: z.string().default('mailto:sistemas@example.com'),
 });
+
+const parseList = (value) =>
+  (value || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+// Números que reciben los avisos de WhatsApp si no se configura otra cosa.
+export const DESTINOS_WHATSAPP = '946928421,992778984,957251807';
 
 const parseCorsOrigins = (value) =>
   (value || '')
@@ -44,11 +54,10 @@ export function buildConfig(env = process.env) {
     jwtSecret: parsed.data.JWT_SECRET,
     jwtExpiresIn: parsed.data.JWT_EXPIRES_IN,
     corsOrigin: corsOrigins.length > 0 ? corsOrigins : true,
-    whatsapp: {
-      enabled: Boolean(parsed.data.CALLMEBOT_PHONE && parsed.data.CALLMEBOT_APIKEY),
-      phone: parsed.data.CALLMEBOT_PHONE || null,
-      apikey: parsed.data.CALLMEBOT_APIKEY || null,
-    },
+    whatsapp: (() => {
+      const destinos = parseList(parsed.data.WHATSAPP_DESTINOS ?? DESTINOS_WHATSAPP);
+      return { enabled: destinos.length > 0, destinos };
+    })(),
     push: {
       enabled: Boolean(parsed.data.VAPID_PUBLIC_KEY && parsed.data.VAPID_PRIVATE_KEY),
       publicKey: parsed.data.VAPID_PUBLIC_KEY || null,
