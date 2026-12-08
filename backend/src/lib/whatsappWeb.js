@@ -22,11 +22,13 @@ const logger = pino({ level: 'silent' });
 const PAUSA_ENTRE_MENSAJES_MS = 1500; // evita ráfagas (WhatsApp las penaliza)
 const ESPERA_CONEXION_MS = 60000;
 
-// creds.json se crea apenas se intenta conectar; solo tiene `me` tras vincular.
+// creds.json se crea apenas se intenta conectar. Ojo: al pedir un código de vinculación
+// Baileys ya escribe `me` aunque nunca se escriba el código; `account` solo aparece
+// cuando el celular confirma la vinculación.
 export function estaVinculado() {
   try {
     const creds = JSON.parse(fs.readFileSync(path.join(AUTH_DIR, 'creds.json'), 'utf8'));
-    return Boolean(creds.me?.id);
+    return Boolean(creds.me?.id && creds.account);
   } catch {
     return false;
   }

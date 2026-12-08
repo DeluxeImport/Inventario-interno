@@ -68,7 +68,10 @@ function intentar() {
     },
     onClose: (code) => {
       if (code === DisconnectReason.loggedOut) {
-        console.error('Se canceló la vinculación. Ejecuta: npm run whatsapp:vincular -- --reset');
+        // Código vencido o rechazado: se borra el intento para poder pedir otro de inmediato.
+        fs.rmSync(AUTH_DIR, { recursive: true, force: true });
+        console.error('\nEl código venció o se canceló (hay que escribirlo en el celular en 1-2 minutos).');
+        console.error(`Pide uno nuevo con: npm run whatsapp:vincular -- ${numero || ''}`.trim());
         process.exit(1);
       }
       // Tras vincular, WhatsApp pide reiniciar la conexión: es normal.
