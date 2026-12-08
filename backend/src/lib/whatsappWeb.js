@@ -19,6 +19,14 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const AUTH_DIR = path.resolve(__dirname, '../../whatsapp-auth');
 
 const logger = pino({ level: 'silent' });
+
+// libsignal (dentro de Baileys) imprime con console.info cada sesión de cifrado que abre
+// o cierra, con sus claves incluidas: llena el log y deja material criptográfico en disco.
+const infoOriginal = console.info.bind(console);
+console.info = (...args) => {
+  if (typeof args[0] === 'string' && /^(Closing|Opening|Removing old closed) session/.test(args[0])) return;
+  infoOriginal(...args);
+};
 const PAUSA_ENTRE_MENSAJES_MS = 1500; // evita ráfagas (WhatsApp las penaliza)
 const ESPERA_CONEXION_MS = 60000;
 
