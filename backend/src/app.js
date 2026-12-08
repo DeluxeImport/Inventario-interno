@@ -35,9 +35,10 @@ const loginLimiter = rateLimit({
 
 export function createApp() {
   const app = express();
-  // Confiamos solo en el PRIMER proxy (reverse proxy / hosting). `true` permitiría
-  // falsificar X-Forwarded-For y burlar el rate-limit de login.
-  app.set('trust proxy', 1);
+  // Confiamos solo en los proxies que de verdad hay delante (TRUST_PROXY, por defecto 1).
+  // `true` permitiría falsificar X-Forwarded-For y burlar el rate-limit de login; con
+  // Netlify delante hace falta 2, si no todos los usuarios comparten la IP de Netlify.
+  app.set('trust proxy', config.trustProxy);
   app.use(helmet());
   app.use(cors({ origin: config.corsOrigin }));
   app.use(express.json({ limit: '1mb' }));

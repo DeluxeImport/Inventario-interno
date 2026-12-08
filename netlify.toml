@@ -1,0 +1,16 @@
+# Frontend en Netlify; el backend sigue en el VPS.
+# En Netlify → Environment variables, define API_URL con la dirección HTTPS del backend
+# (ej. https://api.coralimportaciones.com). Netlify reenvía /api y /uploads a esa dirección.
+[build]
+  base = "frontend"
+  command = "npm ci && npm run build && node scripts/netlify-redirects.mjs"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# El service worker de las notificaciones nunca se cachea: así siempre usa la versión nueva.
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"

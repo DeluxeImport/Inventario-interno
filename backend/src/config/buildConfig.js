@@ -3,6 +3,9 @@ import { z } from 'zod';
 const schema = z.object({
   DATABASE_URL: z.string().min(1, 'DATABASE_URL es obligatorio'),
   PORT: z.coerce.number().default(4000),
+  // Cuántos proxies hay delante del backend (para leer la IP real del usuario).
+  // 1 = solo el nginx de aaPanel. 2 = Netlify + nginx.
+  TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(1),
   NODE_ENV: z.string().default('development'),
   JWT_SECRET: z
     .string()
@@ -49,6 +52,7 @@ export function buildConfig(env = process.env) {
   return {
     databaseUrl: parsed.data.DATABASE_URL,
     port: parsed.data.PORT,
+    trustProxy: parsed.data.TRUST_PROXY,
     nodeEnv: parsed.data.NODE_ENV,
     isProd: parsed.data.NODE_ENV === 'production',
     jwtSecret: parsed.data.JWT_SECRET,
