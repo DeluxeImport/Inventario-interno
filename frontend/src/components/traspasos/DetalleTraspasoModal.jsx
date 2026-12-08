@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { fmtFecha } from '../../lib/format';
-import { api } from '../../api/client';
+import { api, urlArchivo } from '../../api/client';
 import Icon from '../common/Icon';
 import { ESTADOS_TRASPASO } from './traspasoConstants';
 
@@ -101,8 +101,8 @@ export default function DetalleTraspasoModal({ traspaso, onClose, onError, onUpd
           </div>
 
           {traspaso.fotoUrl && (
-            <a href={traspaso.fotoUrl} target="_blank" rel="noopener noreferrer">
-              <img src={traspaso.fotoUrl} alt="" className="traspaso-foto-preview" />
+            <a href={urlArchivo(traspaso.fotoUrl)} target="_blank" rel="noopener noreferrer">
+              <img src={urlArchivo(traspaso.fotoUrl)} alt="" className="traspaso-foto-preview" />
             </a>
           )}
 

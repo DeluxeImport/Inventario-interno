@@ -1,6 +1,14 @@
 import { startLoadingFavicon, stopLoadingFavicon } from '../lib/loadingFavicon';
 
-const BASE = '/api';
+// Dirección del backend. En local queda vacía y Vite reenvía /api a localhost:4000.
+// Para publicar el frontend aparte (Netlify), se compila con VITE_API_URL en
+// frontend/.env.production, ej.: VITE_API_URL=https://inventario-api.midominio.com
+const API_ORIGEN = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+const BASE = `${API_ORIGEN}/api`;
+
+// Las fotos de traspasos se guardan como "/uploads/...": viven en el backend, no en el frontend.
+export const urlArchivo = (ruta) => (ruta && ruta.startsWith('/') ? API_ORIGEN + ruta : ruta);
+
 const TOKEN_KEY = 'inv_token';
 
 export const getToken = () => localStorage.getItem(TOKEN_KEY);

@@ -4,7 +4,7 @@ const schema = z.object({
   DATABASE_URL: z.string().min(1, 'DATABASE_URL es obligatorio'),
   PORT: z.coerce.number().default(4000),
   // Cuántos proxies hay delante del backend (para leer la IP real del usuario).
-  // 1 = solo el nginx de aaPanel. 2 = Netlify + nginx.
+  // 1 = solo el nginx de aaPanel (lo normal).
   TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(1),
   NODE_ENV: z.string().default('development'),
   JWT_SECRET: z

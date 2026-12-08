@@ -1,3 +1,4 @@
+import { urlArchivo } from '../../api/client';
 import { fmtFechaCorta } from '../../lib/format';
 import Icon from '../common/Icon';
 import EstadoTraspaso from './EstadoTraspaso';
@@ -48,12 +49,12 @@ export default function TraspasoCard({
 
         {traspaso.fotoUrl && (
           <a
-            href={traspaso.fotoUrl}
+            href={urlArchivo(traspaso.fotoUrl)}
             target="_blank"
             rel="noopener noreferrer"
             className="traspaso-foto"
           >
-            <img src={traspaso.fotoUrl} alt={`Foto de ${traspaso.producto}`} />
+            <img src={urlArchivo(traspaso.fotoUrl)} alt={`Foto de ${traspaso.producto}`} />
           </a>
         )}
 

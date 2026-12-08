@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { api } from '../../api/client';
+import { api, urlArchivo } from '../../api/client';
 import { useConfirm } from '../../hooks/useConfirm';
 import Icon from '../common/Icon';
 
@@ -57,8 +57,8 @@ export default function ResponderTraspasoModal({ traspaso, onClose, onDone, onEr
           </p>
 
           {traspaso.fotoUrl && (
-            <a href={traspaso.fotoUrl} target="_blank" rel="noopener noreferrer">
-              <img src={traspaso.fotoUrl} alt="" className="traspaso-foto-preview" />
+            <a href={urlArchivo(traspaso.fotoUrl)} target="_blank" rel="noopener noreferrer">
+              <img src={urlArchivo(traspaso.fotoUrl)} alt="" className="traspaso-foto-preview" />
             </a>
           )}
 
