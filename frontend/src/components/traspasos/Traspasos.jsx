@@ -3,6 +3,8 @@ import { api } from '../../api/client';
 import { useConfirm } from '../../hooks/useConfirm';
 import { activarNotificaciones, estadoNotificaciones } from '../../lib/push';
 import Icon from '../common/Icon';
+import { CargandoTarjetas, Vacio } from '../common/Cargando';
+import { toast } from '../../lib/toast';
 import DetalleTraspasoModal from './DetalleTraspasoModal';
 import NuevoTraspasoModal from './NuevoTraspasoModal';
 import ResponderTraspasoModal from './ResponderTraspasoModal';
@@ -17,6 +19,7 @@ export default function Traspasos({ user, onError, onChanged }) {
   const peticion = useRef(0);
   const [hayCambios, setHayCambios] = useState(false);
   const [traspasos, setTraspasos] = useState([]);
+  const [cargando, setCargando] = useState(true);
   const [filtro, setFiltro] = useState('TODOS');
   const [filtroErp, setFiltroErp] = useState('TODOS');
   const [nuevo, setNuevo] = useState(false);
@@ -55,6 +58,8 @@ export default function Traspasos({ user, onError, onChanged }) {
       setNextCursor(page.nextCursor);
     } catch (error) {
       onError(error.message);
+    } finally {
+      if (version === peticion.current) setCargando(false);
     }
   }, [filtro, filtroErp, onError]);
 
@@ -75,6 +80,7 @@ export default function Traspasos({ user, onError, onChanged }) {
   };
 
   useEffect(() => {
+    setCargando(true);
     cargar();
     let activo = true;
     const timer = setInterval(async () => {
@@ -95,6 +101,7 @@ export default function Traspasos({ user, onError, onChanged }) {
     if (!ok) return;
     try {
       await api.accionTraspaso(traspaso.id, 'cancelar');
+      toast('Traspaso cancelado');
       cargar();
       onChanged?.();
     } catch (error) {
@@ -113,7 +120,7 @@ export default function Traspasos({ user, onError, onChanged }) {
           <span>
             <Icon name="megafono" size={14} /> Activa las notificaciones para enterarte de los traspasos en tu celular.
           </span>
-          <button className="btn btn-primary" onClick={activarNotif} disabled={activandoNotif}>
+          <button className="btn btn-primary" onClick={activarNotif} disabled={activandoNotif} aria-busy={activandoNotif}>
             {activandoNotif ? 'Activando…' : 'Activar notificaciones'}
           </button>
         </div>
@@ -147,12 +154,14 @@ export default function Traspasos({ user, onError, onChanged }) {
         )}
       </div>
 
-      {traspasos.length === 0 ? (
-        <p className="vacio">
-          No hay traspasos {filtro !== 'TODOS' ? `en estado «${ESTADOS_TRASPASO[filtro][1]}»` : ''}.
-        </p>
+      {cargando && traspasos.length === 0 ? (
+        <CargandoTarjetas />
+      ) : traspasos.length === 0 ? (
+        <Vacio icono="intercambio">
+          No hay traspasos{filtro !== 'TODOS' ? ` en estado «${ESTADOS_TRASPASO[filtro][1]}»` : ''}.
+        </Vacio>
       ) : (
-        <div className="tickets-lista">
+        <div className={`tickets-lista ${cargando ? 'refrescando' : ''}`}>
           {traspasos.map((t) => (
             <TraspasoCard
               key={t.id}
@@ -169,7 +178,7 @@ export default function Traspasos({ user, onError, onChanged }) {
 
       {nextCursor && (
         <div className="center" style={{ padding: '12px' }}>
-          <button className="btn btn-sm" onClick={cargarMas} disabled={loadingMore}>
+          <button className="btn btn-sm" onClick={cargarMas} disabled={loadingMore} aria-busy={loadingMore}>
             {loadingMore ? 'Cargando…' : 'Cargar más'}
           </button>
         </div>
@@ -193,6 +202,7 @@ export default function Traspasos({ user, onError, onChanged }) {
           traspaso={respondiendo}
           onClose={() => setRespondiendo(null)}
           onDone={() => {
+            toast('Respuesta registrada');
             setRespondiendo(null);
             cargar();
             onChanged?.();

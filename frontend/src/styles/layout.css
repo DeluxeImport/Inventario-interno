@@ -47,16 +47,6 @@
   gap: 9px;
   padding: 6px 6px 0;
 }
-.brand-chip {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  flex: none;
-  background: var(--accent-soft);
-  border-radius: 8px;
-}
-.brand-chip img { width: 17px; height: 17px; }
 .brand-word {
   margin: 0;
   font-size: 15px;
@@ -259,102 +249,15 @@ main {
   font-variant-numeric: tabular-nums;
 }
 
-/* Aviso de error: banda discreta, no un bloque de alarma. */
-.error-bar {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  flex: none;
-  padding: 8px 20px;
-  font-size: 12.5px;
-  color: var(--red-ink);
-  background: var(--red-soft);
-  border-bottom: 0.5px solid var(--line);
-}
 
 /* ---------------- Login ---------------- */
-/* Pantalla única: portada de marca a la izquierda, formulario con los 3
-   portales (tabs) a la derecha. Sigue habiendo 3 portales — la validación
+/* Pantalla única: formulario centrado con los 3 portales (tabs). Sigue habiendo 3 portales — la validación
    del rol contra el portal elegido la hace el backend (ver auth.service) —
    pero ya no hay un paso de selección separado. */
 
 .login-split {
-  display: grid;
-  grid-template-columns: minmax(280px, 38%) 1fr;
   min-height: 100dvh;
-}
-/* Ventanas angostas (pero no tanto como para ocultar la portada, ver media
-   query más abajo): la portada gana ancho para que la foto del equipo no
-   quede diminuta contra una columna muy estrecha. */
-@media (min-width: 760px) and (max-width: 1100px) {
-  .login-split { grid-template-columns: minmax(280px, 48%) 1fr; }
-}
-
-.login-cover {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 24px;
-  padding: 36px 34px;
-  background: var(--hero-grad);
-  color: #fff;
-  overflow: hidden;
-}
-.login-cover-mark {
-  position: absolute;
-  right: -80px;
-  bottom: -80px;
-  width: 340px;
-  height: 340px;
-  opacity: 0.12;
-  pointer-events: none;
-}
-.login-cover-logo { position: relative; z-index: 1; display: block; height: 26px; width: auto; align-self: flex-start; }
-
-/* Equipo Coral, de polo: ilustración plana (mismo lenguaje de formas
-   redondeadas que el isotipo), difuminada hacia abajo para que se disuelva
-   en el degradado en vez de cortar en seco. */
-.login-cover-people {
-  position: relative;
-  z-index: 1;
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: calc(100% + 68px);
-  margin: 0 -34px;
-  min-height: 70px;
-}
-.login-cover-people img {
-  width: 100%;
-  max-width: min(680px, 92%);
-  max-height: 56dvh;
-  height: auto;
-  object-fit: contain;
-  /* La foto ya trae un difuminado hacia abajo; este remate solo asegura que
-     el último tramo se disuelva del todo en el degradado. */
-  -webkit-mask-image: linear-gradient(to bottom, #000 75%, transparent 98%);
-  mask-image: linear-gradient(to bottom, #000 75%, transparent 98%);
-}
-
-.login-cover-msg { position: relative; z-index: 1; }
-.login-cover-msg h2 {
-  margin: 0 0 8px;
-  font-size: 22px;
-  font-weight: 800;
-  letter-spacing: -0.015em;
-  line-height: 1.3;
-  max-width: 22ch;
-  text-wrap: balance;
-}
-.login-cover-msg p {
-  margin: 0;
-  font-size: 13px;
-  color: rgba(235, 235, 245, 0.68);
-  line-height: 1.55;
-  max-width: 30ch;
+  display: grid;
 }
 
 .login-form-pane {
@@ -388,9 +291,17 @@ main {
 
 .login-unified-title { margin: 0 0 2px; font-size: 18px; font-weight: 700; text-align: center; letter-spacing: -0.012em; }
 
-/* La portada ya trae el logo; en el panel de formulario solo hace falta
-   cuando la portada se oculta (pantallas angostas, ver media query). */
-.login-form-logo { display: none; height: 22px; width: auto; align-self: center; }
+/* Nombre del sistema, en texto, encima del formulario. */
+.login-form-logo {
+  margin: 0 0 10px;
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  text-align: center;
+  color: var(--navy);
+}
+.login-form-logo span { font-weight: 500; color: var(--ink-3); }
 
 .tabs {
   display: inline-flex;
@@ -525,10 +436,3 @@ main {
   color: var(--ink-3);
 }
 
-/* La portada no compite con el formulario en pantallas angostas. */
-@media (max-width: 760px) {
-  .login-split { grid-template-columns: 1fr; }
-  .login-cover { display: none; }
-  .login-form-pane { min-height: 100dvh; }
-  .login-form-logo { display: block; }
-}

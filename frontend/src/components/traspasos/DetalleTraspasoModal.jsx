@@ -124,7 +124,7 @@ export default function DetalleTraspasoModal({ traspaso, onClose, onError, onUpd
             <textarea value={observacion} onChange={(e) => setObservacion(e.target.value)} maxLength={1000} disabled={guardando}
               placeholder="Motivo por el que no se subió, número del documento o corrección de una marca olvidada" />
           </label>
-          <button type="button" className="btn btn-primary" disabled={guardando} onClick={() => toggleCopiado(copiadoErp)}>
+          <button type="button" className="btn btn-primary" disabled={guardando} aria-busy={guardando} onClick={() => toggleCopiado(copiadoErp)}>
             {guardando ? 'Guardando…' : 'Guardar revisión del ERP'}
           </button>
           {historial.length > 0 && <section aria-label="Historial de revisión del ERP">

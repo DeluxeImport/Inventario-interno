@@ -1,4 +1,5 @@
-export const APP_NAME = 'Gestión de Inventario';
+export const APP_NAME = 'Control de Inventario';
+export const APP_SUBTITULO = 'Oficina';
 
 export const ROLES = { ADMIN: 'admin', USUARIO: 'usuario', TIENDA: 'tienda', LIDER: 'lider' };
 

@@ -1,3 +1,4 @@
+import { iniciarProgreso } from '../lib/progreso';
 import { startLoadingFavicon, stopLoadingFavicon } from '../lib/loadingFavicon';
 
 // Dirección del backend. En local queda vacía y Vite reenvía /api a localhost:4000.
@@ -38,6 +39,7 @@ const normalizePage = (data) => {
 
 async function req(path, opts = {}) {
   startLoadingFavicon();
+  const finProgreso = iniciarProgreso();
   try {
     const token = getToken();
     // FormData (subida de archivos): el navegador arma su propio Content-Type
@@ -70,6 +72,7 @@ async function req(path, opts = {}) {
     return res.json();
   } finally {
     stopLoadingFavicon();
+    finProgreso();
   }
 }
 

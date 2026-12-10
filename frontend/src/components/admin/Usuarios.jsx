@@ -3,6 +3,8 @@ import { api } from '../../api/client';
 import { fmtFecha } from '../../lib/format';
 import { useConfirm } from '../../hooks/useConfirm';
 import Icon from '../common/Icon';
+import { CargandoTabla } from '../common/Cargando';
+import { toast } from '../../lib/toast';
 import UsuarioModal from './UsuarioModal';
 
 const ROL_LABEL = {
@@ -18,6 +20,7 @@ const rolClase = (rol) => (rol === 'admin' ? 'badge-area' : 'badge-neutral');
 export default function Usuarios({ currentUser, onError }) {
   const confirmar = useConfirm();
   const [usuarios, setUsuarios] = useState([]);
+  const [cargando, setCargando] = useState(true);
   const [editing, setEditing] = useState(null);
 
   const cargar = useCallback(async () => {
@@ -25,6 +28,8 @@ export default function Usuarios({ currentUser, onError }) {
       setUsuarios(await api.usuarios());
     } catch (e) {
       onError(e.message);
+    } finally {
+      setCargando(false);
     }
   }, [onError]);
 
@@ -41,6 +46,7 @@ export default function Usuarios({ currentUser, onError }) {
     if (!ok) return;
     try {
       await api.borrarUsuario(u.id);
+      toast('Usuario eliminado');
       cargar();
     } catch (e) {
       onError(e.message);
@@ -50,6 +56,7 @@ export default function Usuarios({ currentUser, onError }) {
   const toggleActivo = async (u) => {
     try {
       await api.editarUsuario(u.id, { activo: !u.activo });
+      toast(u.activo ? 'Usuario desactivado' : 'Usuario activado');
       cargar();
     } catch (e) {
       onError(e.message);
@@ -65,6 +72,9 @@ export default function Usuarios({ currentUser, onError }) {
           Nuevo usuario
         </button>
       </div>
+      {cargando ? (
+        <CargandoTabla columnas={7} filas={10} />
+      ) : (
       <div className="table-wrap">
         <table>
           <thead>
@@ -129,12 +139,14 @@ export default function Usuarios({ currentUser, onError }) {
           </tbody>
         </table>
       </div>
+      )}
 
       {editing && (
         <UsuarioModal
           usuario={editing}
           onClose={() => setEditing(null)}
           onSaved={() => {
+            toast(editing.nuevo ? 'Usuario creado' : 'Usuario actualizado');
             setEditing(null);
             cargar();
           }}

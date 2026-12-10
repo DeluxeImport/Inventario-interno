@@ -14,21 +14,27 @@ export default function UsuarioModal({ usuario, onClose, onSaved, onError }) {
     area: usuario.area || '',
     password: '',
   });
+  const [guardando, setGuardando] = useState(false);
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
   const guardar = async (e) => {
     e.preventDefault();
+    if (guardando) return; // doble clic: no guardar dos veces
+    setGuardando(true);
     try {
       if (nuevo) {
         await api.crearUsuario(form);
       } else {
+        const username = form.username.trim();
         const data = { nombre: form.nombre, rol: form.rol, tienda: form.tienda, area: form.area };
+        if (username !== usuario.username) data.username = username;
         if (form.password) data.password = form.password;
         await api.editarUsuario(usuario.id, data);
       }
       onSaved();
     } catch (err) {
       onError(err.message);
+      setGuardando(false);
     }
   };
 
@@ -47,9 +53,15 @@ export default function UsuarioModal({ usuario, onClose, onSaved, onError }) {
             <input
               value={form.username}
               onChange={(e) => set('username', e.target.value)}
-              disabled={!nuevo}
+              maxLength={191}
+              autoCapitalize="none"
               required
             />
+            {!nuevo && form.username.trim() !== usuario.username && (
+              <small className="campo-nota">
+                La próxima vez deberá iniciar sesión como «{form.username.trim()}».
+              </small>
+            )}
           </label>
           <label>
             Nombre completo
@@ -100,8 +112,8 @@ export default function UsuarioModal({ usuario, onClose, onSaved, onError }) {
             <button type="button" className="btn" onClick={onClose}>
               Cancelar
             </button>
-            <button type="submit" className="btn btn-primary">
-              Guardar
+            <button type="submit" className="btn btn-primary" disabled={guardando} aria-busy={guardando}>
+              {guardando ? 'Guardando…' : 'Guardar'}
             </button>
           </div>
         </form>

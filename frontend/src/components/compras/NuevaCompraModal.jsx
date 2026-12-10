@@ -188,7 +188,7 @@ export default function NuevaCompraModal({ onClose, onSaved, onError }) {
               <button type="button" className="btn" onClick={onClose}>
                 Cancelar
               </button>
-              <button type="submit" className="btn btn-primary" disabled={items.length === 0}>
+              <button type="submit" className="btn btn-primary" disabled={items.length === 0} aria-busy={guardando}>
                 {guardando ? 'Registrando…' : 'Registrar compra'}
               </button>
             </div>

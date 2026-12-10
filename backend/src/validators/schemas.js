@@ -88,6 +88,7 @@ export const usuarioCrearSchema = z.object({
 });
 
 export const usuarioEditarSchema = z.object({
+  username: z.string().trim().min(1, OBLIGATORIO_USUARIO).max(191, 'El nombre de usuario es demasiado largo.').optional(),
   nombre: z.string().trim().min(1).optional(),
   rol: rolValido.optional(),
   tienda: z.string().optional(),

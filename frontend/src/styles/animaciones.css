@@ -1,0 +1,231 @@
+/* Movimiento y color: entradas, cargas, avisos y un tono propio por sección.
+   Todo respeta "reducir movimiento" del sistema (ver el final). */
+
+/* ---------------- Barra de progreso superior ---------------- */
+.barra-progreso {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 90;
+  height: 3px;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 250ms var(--ease);
+}
+.barra-progreso--on { opacity: 1; transition-delay: 120ms; }
+.barra-progreso > i {
+  display: block;
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, var(--accent), #ffb347);
+  border-radius: 0 3px 3px 0;
+}
+.barra-progreso--on > i { animation: progreso 1.1s ease-in-out infinite; }
+@keyframes progreso { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+
+/* ---------------- Botones ---------------- */
+.btn[aria-busy='true']::before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  flex: none;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: girar 700ms linear infinite;
+}
+.btn[aria-busy='true'] { opacity: 0.8; }
+@keyframes girar { to { transform: rotate(360deg); } }
+.btn:active, .chip:active { transform: scale(0.95); }
+.btn:disabled:active { transform: none; }
+.chip { transition: background 110ms var(--ease), color 110ms var(--ease), transform 110ms var(--ease); }
+.icon-btn { transition: background 110ms var(--ease), color 110ms var(--ease), transform 140ms var(--ease); }
+.icon-btn:hover { transform: scale(1.14); }
+.icon-btn:active { transform: scale(0.92); }
+
+/* ---------------- Entrada de vistas y listas ---------------- */
+.vista { animation: aparecer 260ms var(--ease) backwards; }
+@keyframes aparecer { from { opacity: 0; transform: translateY(10px); } }
+
+.table-wrap tbody tr, .tickets-lista > .ticket-card, .dash-panel {
+  animation: aparecer 320ms var(--ease) backwards;
+  animation-delay: 220ms;
+}
+.table-wrap tbody tr:nth-child(1), .ticket-card:nth-child(1) { animation-delay: 0ms; }
+.table-wrap tbody tr:nth-child(2), .ticket-card:nth-child(2) { animation-delay: 30ms; }
+.table-wrap tbody tr:nth-child(3), .ticket-card:nth-child(3) { animation-delay: 60ms; }
+.table-wrap tbody tr:nth-child(4), .ticket-card:nth-child(4) { animation-delay: 90ms; }
+.table-wrap tbody tr:nth-child(5), .ticket-card:nth-child(5) { animation-delay: 120ms; }
+.table-wrap tbody tr:nth-child(6), .ticket-card:nth-child(6) { animation-delay: 150ms; }
+.table-wrap tbody tr:nth-child(7), .ticket-card:nth-child(7) { animation-delay: 180ms; }
+.table-wrap tbody tr { transition: background 140ms var(--ease); }
+
+/* Al filtrar o buscar, lo anterior se atenúa en vez de desaparecer. */
+.table-wrap, .tickets-lista { transition: opacity 180ms var(--ease); }
+.refrescando { opacity: 0.5; }
+
+/* ---------------- Siluetas de carga ---------------- */
+.sk {
+  display: block;
+  height: 11px;
+  border-radius: 6px;
+  background: linear-gradient(100deg, var(--line) 30%, var(--accent-soft) 50%, var(--line) 70%);
+  background-size: 220% 100%;
+  animation: brillo 1.3s linear infinite;
+}
+@keyframes brillo { from { background-position: 120% 0; } to { background-position: -100% 0; } }
+.sk-fila { display: grid; gap: 18px; padding: 15px 14px; border-bottom: 0.5px solid var(--line); }
+.sk-fila:last-child { border-bottom: 0; }
+.sk-col { display: flex; flex-direction: column; gap: 9px; }
+.sk-pill { width: 78px; height: 18px; border-radius: var(--r-pill); }
+.sk-bloque { border-radius: var(--r-panel); margin-bottom: 12px; }
+.dash-kpis .sk-bloque { margin: 0; }
+
+.carga-caja { display: grid; justify-items: center; }
+.carga-caja p { margin: 16px 0 0; font-weight: 600; color: var(--ink-2); }
+.carga-caja-ico { display: block; color: var(--accent); line-height: 0; animation: rebote 0.9s cubic-bezier(0.3, 0, 0.6, 1) infinite alternate; }
+.carga-caja-sombra { width: 44px; height: 7px; margin-top: 6px; border-radius: 50%; background: var(--line-strong); animation: sombra 0.9s cubic-bezier(0.3, 0, 0.6, 1) infinite alternate; }
+@keyframes rebote { from { transform: translateY(0) rotate(-3deg); } to { transform: translateY(-24px) rotate(5deg); } }
+@keyframes sombra { to { transform: scaleX(0.55); opacity: 0.45; } }
+
+/* ---------------- Lista vacía ---------------- */
+.vacio p { margin: 12px 0 0; }
+.vacio-ico {
+  display: inline-grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: 50%;
+  animation: flotar 2.6s ease-in-out infinite;
+}
+@keyframes flotar { 50% { transform: translateY(-7px); } }
+
+/* ---------------- Avisos flotantes ---------------- */
+.toasts {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(380px, calc(100vw - 28px));
+  padding: 11px 16px 11px 13px;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  color: var(--ink);
+  background: var(--panel);
+  border: 0.5px solid var(--line);
+  border-left: 4px solid var(--green);
+  border-radius: var(--r-panel);
+  box-shadow: var(--shadow-pop);
+  cursor: pointer;
+  pointer-events: auto;
+  animation: toast-entra 380ms cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+}
+.toast .icon { color: var(--green-ink); }
+.toast-error { border-left-color: var(--red); }
+.toast-error .icon { color: var(--red-ink); }
+.toast-hola { border-left-color: var(--accent); }
+.toast-hola .icon { color: var(--accent); }
+@keyframes toast-entra { from { opacity: 0; transform: translateX(40px) scale(0.94); } }
+
+/* ---------------- Un tono por sección ---------------- */
+.vista-icono {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  color: #fff;
+  background: linear-gradient(140deg, var(--tono-1, #f1795c), var(--tono-2, #d94f2f));
+  border-radius: 10px;
+  box-shadow: var(--shadow-control);
+  animation: icono-entra 420ms cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
+}
+@keyframes icono-entra { from { opacity: 0; transform: scale(0.5) rotate(-18deg); } }
+[data-vista='movimientos'] { --tono-1: #1fa3b2; --tono-2: #0b7481; }
+[data-vista='compras'] { --tono-1: #2fb56a; --tono-2: #1a7a45; }
+[data-vista='tickets'] { --tono-1: #eda21b; --tono-2: #b86d05; }
+[data-vista='traspasos'] { --tono-1: #7a76e0; --tono-2: #4a46b5; }
+[data-vista='dashboard'] { --tono-1: #4a7fe8; --tono-2: #2b55b8; }
+[data-vista='admin'] { --tono-1: #69748a; --tono-2: #434c60; }
+[data-vista='actualizaciones'] { --tono-1: #d95f9c; --tono-2: #a8336d; }
+[data-vista='manual'] { --tono-1: #a1764f; --tono-2: #744f2f; }
+
+/* ---------------- Menú lateral ---------------- */
+.sidebar nav button { transition: background 160ms var(--ease), color 160ms var(--ease), transform 160ms var(--ease); }
+.sidebar nav button .icon { transition: transform 220ms cubic-bezier(0.2, 1.6, 0.4, 1); }
+.sidebar nav button:hover { transform: translateX(3px); }
+.sidebar nav button:hover .icon { transform: scale(1.18) rotate(-6deg); }
+.sidebar nav button.nav-on {
+  background: linear-gradient(100deg, var(--accent), var(--accent-press));
+  box-shadow: 0 3px 10px var(--focus);
+}
+.dot--alerta, .bnav-dot--alerta { animation: latido 2.2s ease-in-out infinite; }
+@keyframes latido {
+  0%, 60%, 100% { box-shadow: 0 0 0 0 rgba(255, 59, 48, 0.5); }
+  30% { box-shadow: 0 0 0 5px rgba(255, 59, 48, 0); }
+}
+.bnav-ico { transition: transform 220ms cubic-bezier(0.2, 1.6, 0.4, 1); }
+.bnav-on .bnav-ico { transform: translateY(-2px) scale(1.12); }
+.fila-expandible .icon { transition: transform 180ms var(--ease); }
+
+/* ---------------- Dashboard ---------------- */
+.kpi { animation: aparecer 380ms var(--ease) backwards; }
+.kpi:nth-child(2) { animation-delay: 80ms; }
+.kpi:nth-child(3) { animation-delay: 160ms; }
+button.kpi:hover { transform: translateY(-4px); }
+.kpi-ver .icon { transition: transform 180ms var(--ease); }
+button.kpi:hover .kpi-ver .icon { transform: translateX(4px); }
+.salud-barra, .queda-barra > i, .top-barra > i { transform-origin: left; animation: crecer-x 800ms var(--ease) backwards; }
+.semana-barras > i { transform-origin: bottom; animation: crecer-y 700ms var(--ease) backwards; }
+.semana:nth-child(n + 3) .semana-barras > i { animation-delay: 90ms; }
+.semana:nth-child(n + 6) .semana-barras > i { animation-delay: 180ms; }
+@keyframes crecer-x { from { transform: scaleX(0); } }
+@keyframes crecer-y { from { transform: scaleY(0); } }
+
+/* ---------------- Modales y formularios ---------------- */
+.modal { animation: modal-entra 300ms cubic-bezier(0.2, 1.3, 0.4, 1); }
+@keyframes modal-entra { from { opacity: 0; transform: scale(0.93) translateY(16px); } }
+.campo-nota { display: block; margin-top: 5px; font-weight: 500; color: var(--amber-ink); }
+
+/* ---------------- Login ---------------- */
+.login-form-pane { position: relative; overflow: hidden; }
+.login-form-pane::before, .login-form-pane::after {
+  content: '';
+  position: absolute;
+  width: 46vmax;
+  height: 46vmax;
+  border-radius: 50%;
+  opacity: 0.4;
+  pointer-events: none;
+}
+.login-form-pane::before { top: -20vmax; left: -12vmax; background: radial-gradient(closest-side, var(--accent), transparent); animation: deriva 14s ease-in-out infinite alternate; }
+.login-form-pane::after { right: -14vmax; bottom: -22vmax; background: radial-gradient(closest-side, var(--navy), transparent); animation: deriva 18s ease-in-out infinite alternate-reverse; }
+@keyframes deriva { to { transform: translate(9vmax, 6vmax) scale(1.15); } }
+.login-unified-card { position: relative; z-index: 1; animation: modal-entra 520ms cubic-bezier(0.2, 1.2, 0.4, 1) backwards; }
+.login-error { animation: sacudir 380ms ease-in-out; }
+@keyframes sacudir { 25% { transform: translateX(-6px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
+.login-btn-arrow { transition: transform 180ms var(--ease); }
+.login-unified-btn:hover .login-btn-arrow { transform: translateX(4px); }
+
+@media (max-width: 700px) {
+  .toasts { right: 14px; left: 14px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); align-items: center; }
+  .sk-fila { grid-template-columns: 1fr !important; gap: 10px; }
+  .sk-fila .sk:nth-child(n + 4) { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-delay: 0ms !important; }
+}

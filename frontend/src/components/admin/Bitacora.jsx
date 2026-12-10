@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react';
 import { api } from '../../api/client';
+import { CargandoTabla } from '../common/Cargando';
 import { fmtFecha } from '../../lib/format';
 
 export default function Bitacora({ onError }) {
   const [acts, setActs] = useState([]);
+  const [cargando, setCargando] = useState(true);
   const [usuarios, setUsuarios] = useState([]);
   const [filtro, setFiltro] = useState('');
 
@@ -12,10 +14,12 @@ export default function Bitacora({ onError }) {
   }, []);
 
   useEffect(() => {
+    setCargando(true);
     api
       .actividades(filtro || undefined)
       .then(setActs)
-      .catch((e) => onError(e.message));
+      .catch((e) => onError(e.message))
+      .finally(() => setCargando(false));
   }, [filtro, onError]);
 
   return (
@@ -31,7 +35,10 @@ export default function Bitacora({ onError }) {
           ))}
         </select>
       </div>
-      <div className="table-wrap">
+      {cargando && acts.length === 0 ? (
+        <CargandoTabla columnas={5} filas={10} />
+      ) : (
+      <div className={`table-wrap ${cargando ? 'refrescando' : ''}`}>
         <table>
           <thead>
             <tr>
@@ -62,6 +69,7 @@ export default function Bitacora({ onError }) {
           </tbody>
         </table>
       </div>
+      )}
     </div>
   );
 }

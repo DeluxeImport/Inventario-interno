@@ -11,6 +11,7 @@ export default function MovimientoModal({ producto, onClose, onSaved, onError })
   const [destino, setDestino] = useState('');
   const [responsable, setResponsable] = useState('');
   const [observacion, setObservacion] = useState('');
+  const [guardando, setGuardando] = useState(false);
   const [destinos, setDestinos] = useState({ tiendas: [], areas: [] });
 
   useEffect(() => {
@@ -19,6 +20,8 @@ export default function MovimientoModal({ producto, onClose, onSaved, onError })
 
   const guardar = async (e) => {
     e.preventDefault();
+    if (guardando) return; // doble clic: no guardar dos veces
+    setGuardando(true);
     try {
       await api.crearMovimiento({
         productoId: producto.id,
@@ -31,6 +34,7 @@ export default function MovimientoModal({ producto, onClose, onSaved, onError })
       onSaved();
     } catch (err) {
       onError(err.message);
+      setGuardando(false);
     }
   };
 
@@ -120,8 +124,8 @@ export default function MovimientoModal({ producto, onClose, onSaved, onError })
           <button type="button" className="btn" onClick={onClose}>
             Cancelar
           </button>
-          <button type="submit" className="btn btn-primary">
-            Registrar
+          <button type="submit" className="btn btn-primary" disabled={guardando} aria-busy={guardando}>
+            {guardando ? 'Registrando…' : 'Registrar'}
           </button>
         </div>
       </form>

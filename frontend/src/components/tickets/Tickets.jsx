@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../api/client';
 import { esSolicitante } from '../../constants';
 import Icon from '../common/Icon';
+import { CargandoTarjetas, Vacio } from '../common/Cargando';
+import { toast } from '../../lib/toast';
 import NuevoTicketModal from './NuevoTicketModal';
 import ProcesarTicketModal from './ProcesarTicketModal';
 import TicketCard from './TicketCard';
@@ -11,6 +13,7 @@ const PAGE_SIZE = 40;
 
 export default function Tickets({ user, onError, onChanged }) {
   const [tickets, setTickets] = useState([]);
+  const [cargando, setCargando] = useState(true);
   const [filtro, setFiltro] = useState('TODOS');
   const [nuevo, setNuevo] = useState(false);
   const [procesando, setProcesando] = useState(null);
@@ -25,6 +28,8 @@ export default function Tickets({ user, onError, onChanged }) {
       setNextCursor(page.nextCursor);
     } catch (error) {
       onError(error.message);
+    } finally {
+      setCargando(false);
     }
   }, [filtro, onError]);
 
@@ -43,6 +48,7 @@ export default function Tickets({ user, onError, onChanged }) {
   };
 
   useEffect(() => {
+    setCargando(true);
     cargar();
   }, [cargar]);
 
@@ -69,12 +75,14 @@ export default function Tickets({ user, onError, onChanged }) {
         )}
       </div>
 
-      {tickets.length === 0 ? (
-        <p className="vacio">
-          No hay solicitudes {filtro !== 'TODOS' ? `en estado «${ESTADOS_TICKET[filtro][1]}»` : ''}.
-        </p>
+      {cargando && tickets.length === 0 ? (
+        <CargandoTarjetas />
+      ) : tickets.length === 0 ? (
+        <Vacio icono="ticket">
+          No hay solicitudes{filtro !== 'TODOS' ? ` en estado «${ESTADOS_TICKET[filtro][1]}»` : ''}.
+        </Vacio>
       ) : (
-        <div className="tickets-lista">
+        <div className={`tickets-lista ${cargando ? 'refrescando' : ''}`}>
           {tickets.map((ticket) => (
             <TicketCard
               key={ticket.id}
@@ -88,7 +96,7 @@ export default function Tickets({ user, onError, onChanged }) {
 
       {nextCursor && (
         <div className="center" style={{ padding: '12px' }}>
-          <button className="btn btn-sm" onClick={cargarMas} disabled={loadingMore}>
+          <button className="btn btn-sm" onClick={cargarMas} disabled={loadingMore} aria-busy={loadingMore}>
             {loadingMore ? 'Cargando…' : 'Cargar más'}
           </button>
         </div>
@@ -98,6 +106,7 @@ export default function Tickets({ user, onError, onChanged }) {
         <NuevoTicketModal
           onClose={() => setNuevo(false)}
           onSaved={() => {
+            toast('Solicitud enviada');
             setNuevo(false);
             cargar();
           }}
@@ -110,6 +119,7 @@ export default function Tickets({ user, onError, onChanged }) {
           ticket={procesando}
           onClose={() => setProcesando(null)}
           onDone={() => {
+            toast('Solicitud actualizada');
             setProcesando(null);
             cargar();
             onChanged?.();

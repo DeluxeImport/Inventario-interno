@@ -3,6 +3,8 @@ import { api } from '../../api/client';
 import { fmtFecha } from '../../lib/format';
 import { useConfirm } from '../../hooks/useConfirm';
 import Icon from '../common/Icon';
+import { CargandoTabla } from '../common/Cargando';
+import { toast } from '../../lib/toast';
 
 // Tamaño de página del backend (debe coincidir con el `limit` por defecto del servicio).
 const PAGE_SIZE = 100;
@@ -10,6 +12,7 @@ const PAGE_SIZE = 100;
 export default function Movimientos({ onError, refreshKey, onChanged }) {
   const confirmar = useConfirm();
   const [movs, setMovs] = useState([]);
+  const [cargando, setCargando] = useState(true);
   const [hayMas, setHayMas] = useState(false);
   const [cargandoMas, setCargandoMas] = useState(false);
   const [desde, setDesde] = useState('');
@@ -29,7 +32,8 @@ export default function Movimientos({ onError, refreshKey, onChanged }) {
         setMovs(data);
         setHayMas(data.length === PAGE_SIZE);
       })
-      .catch((e) => onError(e.message));
+      .catch((e) => onError(e.message))
+      .finally(() => setCargando(false));
   }, [filtros, onError]);
 
   const cargarMas = useCallback(async () => {
@@ -53,6 +57,11 @@ export default function Movimientos({ onError, refreshKey, onChanged }) {
     setTipo('');
   };
 
+  // Solo al cambiar filtros: la recarga automática es silenciosa.
+  useEffect(() => {
+    setCargando(true);
+  }, [filtros]);
+
   useEffect(() => {
     cargar();
   }, [cargar, refreshKey]);
@@ -66,6 +75,7 @@ export default function Movimientos({ onError, refreshKey, onChanged }) {
     if (!ok) return;
     try {
       await api.borrarMovimiento(m.id);
+      toast('Movimiento eliminado');
       cargar();
       onChanged?.();
     } catch (e) {
@@ -104,13 +114,18 @@ export default function Movimientos({ onError, refreshKey, onChanged }) {
             Limpiar
           </button>
         )}
-        <span className="toolbar-count">
-          {movs.length}
-          {hayMas ? '+' : ''} movimiento{movs.length === 1 ? '' : 's'}
-        </span>
+        {!(cargando && movs.length === 0) && (
+          <span className="toolbar-count">
+            {movs.length}
+            {hayMas ? '+' : ''} movimiento{movs.length === 1 ? '' : 's'}
+          </span>
+        )}
       </div>
 
-      <div className="table-wrap">
+      {cargando && movs.length === 0 ? (
+        <CargandoTabla columnas={7} filas={10} />
+      ) : (
+      <div className={`table-wrap ${cargando ? 'refrescando' : ''}`}>
         <table>
           <thead>
           <tr>
@@ -167,12 +182,13 @@ export default function Movimientos({ onError, refreshKey, onChanged }) {
       </table>
       {hayMas && (
         <div className="center" style={{ padding: '12px' }}>
-          <button className="btn btn-sm" onClick={cargarMas} disabled={cargandoMas}>
+          <button className="btn btn-sm" onClick={cargarMas} disabled={cargandoMas} aria-busy={cargandoMas}>
             {cargandoMas ? 'Cargando…' : 'Cargar más'}
           </button>
         </div>
       )}
       </div>
+      )}
     </div>
   );
 }

@@ -1,6 +1,5 @@
 import Icon from './common/Icon';
-import { rolLabel, APP_NAME } from '../constants';
-import coralIcon from '../assets/coral-icon.png';
+import { rolLabel, APP_NAME, APP_SUBTITULO } from '../constants';
 
 // Icono de cada sección. Mantener sincronizado con TABS en constants.js.
 // Exportado para que la barra inferior móvil use los mismos iconos.
@@ -57,12 +56,9 @@ export default function Sidebar({
   return (
     <aside className="sidebar">
       <div className="brand">
-        <span className="brand-chip">
-          <img src={coralIcon} alt="" />
-        </span>
         <div>
-          <p className="brand-word">Coral</p>
-          <p className="brand-tagline">{APP_NAME}</p>
+          <p className="brand-word">{APP_NAME}</p>
+          <p className="brand-tagline">{APP_SUBTITULO}</p>
         </div>
       </div>
 

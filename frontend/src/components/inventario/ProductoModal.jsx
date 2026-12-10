@@ -9,17 +9,21 @@ const UNIDADES = ['Unidad', 'Paquete', 'Caja', 'Docena', 'Bolsa', 'Rollo', 'Par'
 
 export default function ProductoModal({ producto, categorias, onClose, onSaved, onError }) {
   const [form, setForm] = useState(producto);
+  const [guardando, setGuardando] = useState(false);
   const esNuevo = !producto.id;
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
   const guardar = async (e) => {
     e.preventDefault();
+    if (guardando) return; // doble clic: no guardar dos veces
+    setGuardando(true);
     try {
       if (esNuevo) await api.crearProducto(form);
       else await api.editarProducto(producto.id, form);
       onSaved();
     } catch (err) {
       onError(err.message);
+      setGuardando(false);
     }
   };
 
@@ -113,8 +117,8 @@ export default function ProductoModal({ producto, categorias, onClose, onSaved, 
           <button type="button" className="btn" onClick={onClose}>
             Cancelar
           </button>
-          <button type="submit" className="btn btn-primary">
-            Guardar
+          <button type="submit" className="btn btn-primary" disabled={guardando} aria-busy={guardando}>
+            {guardando ? 'Guardando…' : 'Guardar'}
           </button>
         </div>
       </form>

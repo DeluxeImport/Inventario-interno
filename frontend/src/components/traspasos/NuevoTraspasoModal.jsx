@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../../api/client';
 import { useConfirm } from '../../hooks/useConfirm';
+import { toast } from '../../lib/toast';
 import Icon from '../common/Icon';
 
 export default function NuevoTraspasoModal({ user, onClose, onSaved, onError }) {
@@ -120,6 +121,7 @@ export default function NuevoTraspasoModal({ user, onClose, onSaved, onError }) 
     setProgreso(null);
 
     if (fallidos.length === 0) {
+      toast('Traspaso enviado');
       onSaved();
     } else {
       // Deja en la canasta solo lo que falló, para que se pueda corregir y reintentar
@@ -227,7 +229,7 @@ export default function NuevoTraspasoModal({ user, onClose, onSaved, onError }) 
               <button type="button" className="btn" disabled={enviando} onClick={onClose}>
                 Cancelar
               </button>
-              <button type="submit" className="btn btn-primary" disabled={enviando || items.length === 0}>
+              <button type="submit" className="btn btn-primary" disabled={enviando || items.length === 0} aria-busy={enviando}>
                 {enviando
                   ? `Enviando ${progreso?.actual ?? 1}/${progreso?.total ?? items.length}…`
                   : `Enviar traspaso${items.length > 1 ? `s (${items.length})` : ''}`}

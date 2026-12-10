@@ -2,7 +2,9 @@ import { useState, useEffect, useCallback } from 'react';
 import { api, getToken, clearToken, setOnUnauthorized } from './api/client';
 import { puede, TABS } from './constants';
 import Login from './components/Login';
-import Sidebar from './components/Sidebar';
+import Sidebar, { ICONOS } from './components/Sidebar';
+import { CargaInicial } from './components/common/Cargando';
+import { toast } from './lib/toast';
 import BottomNav from './components/BottomNav';
 import Icon from './components/common/Icon';
 import Inventario from './components/inventario/Inventario';
@@ -67,7 +69,6 @@ export default function App() {
   const [view, setView] = useState('inventario');
   const [categorias, setCategorias] = useState([]);
   const [stats, setStats] = useState(null);
-  const [error, setError] = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
   const [ticketsPend, setTicketsPend] = useState(0);
   const [traspasosPend, setTraspasosPend] = useState(0);
@@ -112,8 +113,7 @@ export default function App() {
   }, [user, refrescarGlobal]);
 
   const onError = useCallback((msg) => {
-    setError(msg);
-    setTimeout(() => setError(''), 5000);
+    toast(msg, 'error');
   }, []);
 
   const logout = () => {
@@ -122,8 +122,16 @@ export default function App() {
     setView('inventario');
   };
 
-  if (checking) return <div className="checking">Cargando…</div>;
-  if (!user) return <Login onLogin={setUser} />;
+  if (checking) return <CargaInicial />;
+  if (!user)
+    return (
+      <Login
+        onLogin={(u) => {
+          setUser(u);
+          toast(`¡Hola, ${u.nombre.trim().split(/\s+/)[0]}!`, 'hola');
+        }}
+      />
+    );
 
   const tabs = TABS.filter(([k]) => puede(user.rol, k));
   // Si la vista actual no está permitida para el rol, usa la primera permitida.
@@ -150,21 +158,18 @@ export default function App() {
       />
 
       <div className="content-area">
-        <header className="titlebar">
+        <header className="titlebar" data-vista={activeView}>
+          <span className="vista-icono" key={activeView} aria-hidden="true">
+            <Icon name={ICONOS[activeView]} size={18} />
+          </span>
           <div>
             <h2>{TITULOS[activeView]}</h2>
             {sub && <p>{sub}</p>}
           </div>
         </header>
 
-        {error && (
-          <div className="error-bar" role="alert">
-            <Icon name="errorCirculo" size={14} />
-            {error}
-          </div>
-        )}
-
         <main>
+          <div className="vista" key={activeView}>
           {activeView === 'inventario' && (
             <Inventario categorias={categorias} onChanged={refrescarGlobal} onError={onError} />
           )}
@@ -186,6 +191,7 @@ export default function App() {
           )}
           {activeView === 'actualizaciones' && <Actualizaciones />}
           {activeView === 'manual' && <Manual user={user} />}
+          </div>
         </main>
       </div>
 

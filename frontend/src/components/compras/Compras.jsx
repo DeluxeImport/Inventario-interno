@@ -2,10 +2,13 @@ import { Fragment, useCallback, useEffect, useState } from 'react';
 import { api } from '../../api/client';
 import { fmtFecha } from '../../lib/format';
 import Icon from '../common/Icon';
+import { CargandoTabla, Vacio } from '../common/Cargando';
+import { toast } from '../../lib/toast';
 import NuevaCompraModal from './NuevaCompraModal';
 
 export default function Compras({ onError, onChanged }) {
   const [compras, setCompras] = useState([]);
+  const [cargando, setCargando] = useState(true);
   const [nextCursor, setNextCursor] = useState(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [desde, setDesde] = useState('');
@@ -20,10 +23,12 @@ export default function Compras({ onError, onChanged }) {
         setCompras(page.items);
         setNextCursor(page.nextCursor);
       })
-      .catch((e) => onError(e.message));
+      .catch((e) => onError(e.message))
+      .finally(() => setCargando(false));
   }, [desde, hasta, onError]);
 
   useEffect(() => {
+    setCargando(true);
     cargar();
   }, [cargar]);
 
@@ -74,10 +79,12 @@ export default function Compras({ onError, onChanged }) {
         </button>
       </div>
 
-      {compras.length === 0 ? (
-        <p className="vacio">Aún no hay compras registradas.</p>
+      {cargando && compras.length === 0 ? (
+        <CargandoTabla columnas={5} filas={7} />
+      ) : compras.length === 0 ? (
+        <Vacio icono="entrada">No hay compras para mostrar.</Vacio>
       ) : (
-        <div className="table-wrap">
+        <div className={`table-wrap ${cargando ? 'refrescando' : ''}`}>
           <table>
             <thead>
               <tr>
@@ -143,7 +150,7 @@ export default function Compras({ onError, onChanged }) {
 
       {nextCursor && (
         <div className="center" style={{ padding: '12px' }}>
-          <button className="btn btn-sm" onClick={cargarMas} disabled={loadingMore}>
+          <button className="btn btn-sm" onClick={cargarMas} disabled={loadingMore} aria-busy={loadingMore}>
             {loadingMore ? 'Cargando…' : 'Cargar más'}
           </button>
         </div>
@@ -153,6 +160,7 @@ export default function Compras({ onError, onChanged }) {
         <NuevaCompraModal
           onClose={() => setNueva(false)}
           onSaved={() => {
+            toast('Compra registrada');
             setNueva(false);
             cargar();
             onChanged?.();

@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../../api/client';
 import EstadoBadge from '../common/EstadoBadge';
 import Icon from '../common/Icon';
+import { CargandoDashboard } from '../common/Cargando';
+import Contador from '../common/Contador';
 
 // Agotado antes que stock bajo: primero lo que ya no se puede entregar.
 const PESO = { AGOTADO: 0, BAJO: 1, OK: 2 };
@@ -27,6 +29,13 @@ function haceCuanto(iso, ahora) {
   if (h < 24) return `hace ${plural(h, 'hora', 'horas')}`;
   const d = Math.round(h / 24);
   return d === 1 ? 'ayer' : `hace ${d} días`;
+}
+
+function saludo(nombre = '') {
+  const h = new Date().getHours();
+  const texto = h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches';
+  const primero = nombre.trim().split(/\s+/)[0];
+  return primero ? `${texto}, ${primero}` : texto;
 }
 
 const fechaCorta = (yyyymmdd) => {
@@ -60,7 +69,7 @@ export default function Dashboard({ stats, user, onError }) {
       .sort((a, b) => PESO[a.estado] - PESO[b.estado] || a.producto.localeCompare(b.producto));
   }, [stats, filtro, categoria, busqueda]);
 
-  if (!stats) return <p className="muted">Cargando…</p>;
+  if (!stats) return <CargandoDashboard />;
 
   const total = stats.totalProductos;
   const bien = Math.max(0, total - stats.bajoMinimo - stats.agotados);
@@ -102,7 +111,7 @@ export default function Dashboard({ stats, user, onError }) {
       <section className="dash-salud">
         <div className="dash-salud-top">
           <div>
-            <span className="dash-eyebrow">Estado del inventario</span>
+            <span className="dash-eyebrow">{saludo(user?.nombre)} · Estado del inventario</span>
             <p className="dash-frase">
               {porReponer === 0 ? (
                 <>Todo bien: los {total} productos están sobre su mínimo.</>
@@ -115,7 +124,7 @@ export default function Dashboard({ stats, user, onError }) {
             </p>
           </div>
           {porReponer > 0 && (
-            <button className="btn btn-primary" onClick={enviarReposicion} disabled={enviando}>
+            <button className="btn btn-primary" onClick={enviarReposicion} disabled={enviando} aria-busy={enviando}>
               <Icon name="megafono" size={14} />
               {enviando ? 'Enviando…' : 'Enviar lista por WhatsApp'}
             </button>
@@ -153,7 +162,7 @@ export default function Dashboard({ stats, user, onError }) {
           <span className="kpi-top">
             <Icon name="prohibido" size={15} /> Agotados
           </span>
-          <span className="kpi-num">{stats.agotados}</span>
+          <span className="kpi-num"><Contador valor={stats.agotados} /></span>
           <span className="kpi-txt">Ya no hay: no se pueden entregar.</span>
           <span className="kpi-ver">Ver cuáles <Icon name="flecha" size={12} /></span>
         </button>
@@ -161,7 +170,7 @@ export default function Dashboard({ stats, user, onError }) {
           <span className="kpi-top">
             <Icon name="aviso" size={15} /> Stock bajo
           </span>
-          <span className="kpi-num">{stats.bajoMinimo}</span>
+          <span className="kpi-num"><Contador valor={stats.bajoMinimo} /></span>
           <span className="kpi-txt">Quedan pocos: conviene pedir pronto.</span>
           <span className="kpi-ver">Ver cuáles <Icon name="flecha" size={12} /></span>
         </button>
@@ -169,7 +178,7 @@ export default function Dashboard({ stats, user, onError }) {
           <span className="kpi-top">
             <Icon name="check" size={15} /> Bien
           </span>
-          <span className="kpi-num">{bien}</span>
+          <span className="kpi-num"><Contador valor={bien} /></span>
           <span className="kpi-txt">Stock suficiente ({pct(bien)}% del total).</span>
         </div>
       </div>

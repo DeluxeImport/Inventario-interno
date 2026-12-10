@@ -57,6 +57,14 @@ export async function actualizar(id, data) {
   if (!actual) throw notFound('Usuario no encontrado.');
 
   const patch = {};
+  if (data.username != null) {
+    const username = data.username.trim();
+    if (username !== actual.username) {
+      const existe = await db.one('SELECT id FROM Usuario WHERE username = ? AND id <> ?', [username, id]);
+      if (existe) throw badRequest('Ese nombre de usuario ya existe.');
+      patch.username = username;
+    }
+  }
   if (data.nombre != null) patch.nombre = data.nombre.trim();
   if (data.rol != null) patch.rol = normRol(data.rol);
   if (data.tienda != null) patch.tienda = data.tienda.trim() || null;
@@ -84,7 +92,7 @@ export async function actualizar(id, data) {
   }
   const upd = await buscarPorId(id);
   if (!upd) throw notFound('El registro no existe o ya fue eliminado.');
-  return publicUser(upd);
+  return { usuario: publicUser(upd), usernameAnterior: patch.username ? actual.username : null };
 }
 
 export async function eliminar(id, actorId) {

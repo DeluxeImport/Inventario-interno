@@ -34,11 +34,14 @@ router.put(
   '/:id',
   validate(usuarioEditarSchema),
   asyncHandler(async (req, res) => {
-    const upd = await usuarios.actualizar(Number(req.params.id), req.body);
+    const { usuario: upd, usernameAnterior } = await usuarios.actualizar(
+      Number(req.params.id),
+      req.body
+    );
     await actividad.registrar(
       req.user.id,
       'Editó usuario',
-      `${upd.username}${req.body.password ? ' (restableció contraseña)' : ''}`,
+      `${usernameAnterior ? `${usernameAnterior} → ` : ''}${upd.username}${req.body.password ? ' (restableció contraseña)' : ''}`,
       getIp(req)
     );
     res.json(upd);

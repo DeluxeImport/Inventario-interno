@@ -3,6 +3,8 @@ import { api } from '../../api/client';
 import { useConfirm } from '../../hooks/useConfirm';
 import EstadoBadge from '../common/EstadoBadge';
 import Icon from '../common/Icon';
+import { CargandoTabla } from '../common/Cargando';
+import { toast } from '../../lib/toast';
 import ProductoModal from './ProductoModal';
 import MovimientoModal from './MovimientoModal';
 
@@ -91,6 +93,7 @@ export default function Inventario({ categorias, onChanged, onError }) {
     if (!ok) return;
     try {
       await api.borrarProducto(p.id);
+      toast('Producto eliminado');
       recargarTodo();
     } catch (e) {
       onError(e.message);
@@ -127,10 +130,10 @@ export default function Inventario({ categorias, onChanged, onError }) {
         )}
       </div>
 
-      {loading ? (
-        <p className="muted">Cargando…</p>
+      {loading && productos.length === 0 ? (
+        <CargandoTabla columnas={8} filas={10} />
       ) : (
-        <div className="table-wrap">
+        <div className={`table-wrap ${loading ? 'refrescando' : ''}`}>
           <table className="tbl-stock">
             <thead>
               <tr>
@@ -201,7 +204,7 @@ export default function Inventario({ categorias, onChanged, onError }) {
           </table>
           {nextCursor && (
             <div className="center" style={{ padding: '12px' }}>
-              <button className="btn btn-sm" onClick={cargarMas} disabled={loadingMore}>
+              <button className="btn btn-sm" onClick={cargarMas} disabled={loadingMore} aria-busy={loadingMore}>
                 {loadingMore ? 'Cargando…' : 'Cargar más'}
               </button>
             </div>
@@ -215,6 +218,7 @@ export default function Inventario({ categorias, onChanged, onError }) {
           categorias={categorias}
           onClose={() => setEditing(null)}
           onSaved={() => {
+            toast(editing.id ? 'Producto actualizado' : 'Producto creado');
             setEditing(null);
             recargarTodo();
           }}
@@ -226,6 +230,7 @@ export default function Inventario({ categorias, onChanged, onError }) {
           producto={movFor}
           onClose={() => setMovFor(null)}
           onSaved={() => {
+            toast('Movimiento registrado');
             setMovFor(null);
             recargarTodo();
           }}

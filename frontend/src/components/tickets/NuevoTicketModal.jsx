@@ -166,7 +166,7 @@ export default function NuevoTicketModal({ onClose, onSaved, onError }) {
             <button type="button" className="btn" onClick={onClose}>
               Cancelar
             </button>
-            <button type="submit" className="btn btn-primary" disabled={items.length === 0}>
+            <button type="submit" className="btn btn-primary" disabled={items.length === 0} aria-busy={guardando}>
               {guardando ? 'Confirmando…' : 'Revisar y enviar solicitud'}
             </button>
           </div>

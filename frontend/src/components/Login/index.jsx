@@ -4,14 +4,10 @@ import Icon from '../common/Icon';
 import PasswordInput from '../common/PasswordInput';
 import CarruselTiendas from './CarruselTiendas';
 import { SECCIONES, SECCION_KEYS } from './secciones';
-import coralLogoWhite from '../../assets/coral-logo-white.png';
-import coralIconWhite from '../../assets/coral-icon-white.png';
-import coralLogo from '../../assets/coral-logo.png';
-import coralTeam from '../../assets/coral-team.png';
+import { APP_NAME, APP_SUBTITULO } from '../../constants';
 
 /**
- * Pantalla única de acceso: portada de marca a la izquierda, formulario con
- * los 3 portales (tabs) a la derecha. El portal elegido viaja en cada
+ * Pantalla única de acceso: formulario centrado con los 3 portales (tabs). El portal elegido viaja en cada
  * intento de login; el backend valida que coincida con el rol de la cuenta
  * ANTES de emitir el token (ver auth.service.login en el backend).
  */
@@ -49,23 +45,9 @@ export default function Login({ onLogin }) {
 
   return (
     <div className="login-split">
-      <div className="login-cover">
-        <img className="login-cover-mark" src={coralIconWhite} alt="" aria-hidden="true" />
-        <img className="login-cover-logo" src={coralLogoWhite} alt="Coral" />
-
-        <div className="login-cover-people" aria-hidden="true">
-          <img src={coralTeam} alt="" />
-        </div>
-
-        <div className="login-cover-msg">
-          <h2>Un solo sistema para almacén, tiendas y áreas.</h2>
-          <p>Stock, movimientos y solicitudes de todo el equipo Coral, en un solo lugar.</p>
-        </div>
-      </div>
-
       <div className="login-form-pane">
         <form className="login-unified-card" onSubmit={entrar}>
-          <img className="login-form-logo" src={coralLogo} alt="Coral" />
+          <p className="login-form-logo">{APP_NAME} <span>{APP_SUBTITULO}</span></p>
           <h1 className="login-unified-title">Inicio de sesión</h1>
           <div className="tabs" role="tablist" aria-label="Portal de acceso">
             {SECCION_KEYS.map((key) => {
@@ -118,7 +100,7 @@ export default function Login({ onLogin }) {
               />
             </div>
           </label>
-          <button className="btn btn-primary login-unified-btn" disabled={loading}>
+          <button className="btn btn-primary login-unified-btn" disabled={loading} aria-busy={loading}>
             {loading ? 'Ingresando...' : (
               <>
                 Ingresar

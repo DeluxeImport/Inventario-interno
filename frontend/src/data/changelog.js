@@ -7,6 +7,19 @@
 
 export const ACTUALIZACIONES = [
   {
+    fecha: '2026-12-10',
+    version: '1.4',
+    titulo: 'Un sistema más vivo',
+    tipo: 'mejora',
+    cambios: [
+      'El administrador ya puede cambiar el nombre de usuario de una cuenta.',
+      'Animaciones de carga en todas las secciones: se nota cuando el sistema está trabajando.',
+      'Avisos en pantalla al guardar, eliminar o cuando algo falla.',
+      'Al guardar productos, movimientos y usuarios, un doble clic ya no los registra dos veces.',
+      'Inicio de sesión renovado y un color para cada sección.',
+    ],
+  },
+  {
     fecha: '2026-07-13',
     version: '1.3',
     titulo: 'Manual y muro de Actualizaciones',
